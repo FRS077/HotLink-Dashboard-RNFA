@@ -18,12 +18,14 @@ Création de **FRS077 Romuald** pour les hotspots HotLink du groupe RNFA.
 1. [Fonctionnalités](#fonctionnalités)
 2. [Matériel et logiciels](#matériel-et-logiciels)
 3. [Installation](#installation)
-4. [Mettre à jour](#mettre-à-jour)
-5. [Sauvegarde et restauration](#sauvegarde-et-restauration)
-6. [Dépannage](#dépannage)
-7. [Publier une nouvelle version (mainteneurs)](#publier-une-nouvelle-version-mainteneurs)
-8. [Remarques](#remarques)
-9. [Contact, crédits et licence](#contact-crédits-et-licence)
+4. [Passer d'une ancienne version RoLink / HotLink](#passer-dune-ancienne-version-rolink--hotlink)
+5. [Mettre à jour](#mettre-à-jour)
+6. [Sauvegarde et restauration](#sauvegarde-et-restauration)
+7. [Sons et Roger Beep](#sons-et-roger-beep)
+8. [Dépannage](#dépannage)
+9. [Publier une nouvelle version (mainteneurs)](#publier-une-nouvelle-version-mainteneurs)
+10. [Remarques](#remarques)
+11. [Contact, crédits et licence](#contact-crédits-et-licence)
 
 ---
 
@@ -38,11 +40,14 @@ Création de **FRS077 Romuald** pour les hotspots HotLink du groupe RNFA.
 - **Horloge** temps réel : heure du HotLink (fuseau réglé dans Config) et heure UTC, dans la barre latérale ou en bandeau.
 
 **Configuration**
-- Wi-Fi (scan, réseaux, WPS), SVXLink avec profils, programmation SA818 / SA868 (mémoires, bandes UHF / VHF), APRS, infos du node.
+- Wi-Fi (scan, réseaux, WPS), SVXLink avec profils, programmation SA818 / SA868 (mémoires, bandes UHF / VHF), APRS, position, infos du node.
+- **Page SVXLink** en **mode expert** par défaut (aides masquées) ; un interrupteur passe en **mode débutant** pour afficher
+  une explication sous chaque réglage. L'enregistrement ne modifie que les réglages de la page : le réflecteur (`HOSTS=`),
+  le limiteur d'émission et l'indicatif APRS sont conservés tels quels.
 - Contrôle audio (alsamixer), fuseau horaire, mot de passe du Dashboard, éléments affichés sur la page Statut.
 - **Sauvegarde / restauration** de toute la configuration en un fichier.
-- **Mise à jour** du Dashboard en un clic, et **mise à jour automatique** chaque nuit (interrupteur dans Config).
-- **Version automatique** (`2.0`, `2.0.1`, `2.0.2`… avec la date) affichée en bas des pages ; **nouvelle version** signalée par un point discret sur *Mise à jour* et un lien en bas de page (vérification sur GitHub, au plus une fois par heure).
+- **Mise à jour** du Dashboard en un clic, et **mise à jour automatique** chaque nuit (interrupteur dans la page *Mise à jour*).
+- **Version automatique** (`2.0`, `2.0.1`, `2.0.2`… avec la date) affichée en bas des pages ; **nouvelle version** signalée par un point discret sur *Mise à jour* et un lien en bas de page (vérification sur GitHub toutes les 5 minutes, immédiate à l'ouverture de la page *Mise à jour*).
 - **Profils SVXLink avec code DTMF** : chaque profil reçoit un code `9…#` (automatique ou choisi à la création ;
   93, 939, 97 et 98 sont réservés). Cliquer sur le profil dans la page DTMF fait passer le HotLink sur
   ce réflecteur.
@@ -50,11 +55,8 @@ Création de **FRS077 Romuald** pour les hotspots HotLink du groupe RNFA.
   et à la carte EchoLink) et réglage de la section `[LocationInfo]` de `rolink.conf`, avec explications en
   mode débutant et convertisseur de coordonnées GPS. Seules ces lignes sont modifiées
   (copie de sécurité au premier enregistrement : `rolink.conf.avant-position`).
-- **Sons HotLink** : à la connexion au réflecteur et à la perte du réseau, le HotLink joue
-  `connexion.wav` et `perte-reseau.wav`, s'ils ont été placés dans
-  `/opt/rolink/share/sounds/fr_FR/Core/`. Seules les lignes de notes de `ReflectorLogic.tcl`
-  sont remplacées (sauvegarde : `ReflectorLogic.tcl.avant-sons`) ; sans les WAV, les notes
-  d'origine de RoLink jouent.
+- **Sons HotLink** : mélodies de connexion et de perte de réseau en fichiers WAV, Roger Beep réglable
+  (voir [Sons et Roger Beep](#sons-et-roger-beep)).
 - **Page DTMF** : clavier à l'écran (ou celui de l'ordinateur), changement de TG en un clic, fonctions du HotLink (perroquet, météo, IP, température…) et journal des envois.
 - **TG affiché** à côté de l'indicatif dans « Dernier trafic ».
 - **Léger pour l'Orange Pi** : flux en direct sans processus qui s'accumulent, journal lu sans être chargé en entier, pas d'attente quand Internet est coupé.
@@ -122,6 +124,97 @@ ou `http://hotlink/` si le nom d'hôte est connu de votre réseau.
 Sur une installation neuve, il peut falloir redémarrer :
 après l'installation du système SVXLink, après la désactivation de Network Manager, et après l'enregistrement
 du premier réseau Wi-Fi.
+
+---
+
+## Passer d'une ancienne version RoLink / HotLink
+
+Pour un HotLink qui utilise encore l'**ancien Dashboard RoLink / RoLinkX** (YO6NAM) ou une **ancienne version du
+HotLink Dashboard**. Toutes les commandes se tapent en SSH (PuTTY, terminal…) sur le HotLink.
+
+**1. Garder une copie de la configuration actuelle**
+```
+sudo mount -o remount,rw /
+sudo cp /opt/rolink/conf/rolink.conf /opt/rolink/conf/rolink.conf.avant-migration
+sudo mount -o remount,ro /
+```
+
+**2. Vérifier l'accès à Internet**
+```
+ping -c 3 github.com
+```
+
+**3. Installer le HotLink Dashboard RNFA (une seule fois)**
+```
+curl -fsSL https://raw.githubusercontent.com/FRS077/HotLink-Dashboard-RNFA/main/assets/update-dash.sh | sudo bash
+```
+Si `curl` n'est pas installé :
+```
+wget -qO- https://raw.githubusercontent.com/FRS077/HotLink-Dashboard-RNFA/main/assets/update-dash.sh | sudo bash
+```
+Le script installe le Dashboard dans `/var/www/html` (l'ancien est gardé dans `/var/www/html.old`), remplace l'ancien
+script de mise à jour, ajoute la mise à jour automatique et la réparation automatique des droits, puis remet le
+système en lecture seule. La configuration SVXLink (`rolink.conf`) n'est pas modifiée.
+Ensuite, le bouton **Mise à jour** du Dashboard suffit pour toutes les versions suivantes.
+
+**4. Vérifier la version installée**
+```
+cat /var/www/html/.hl-version
+```
+Ouvrez `http://<adresse-IP-du-HotLink>/` et videz le cache du navigateur (**Ctrl + F5**).
+
+**5. Vérifier le réflecteur**
+Le réflecteur du réseau est **`rnfa.fr`** (port `5300`), qui remplace l'ancien `f62dmr.fr`.
+```
+grep -n "^HOSTS\|^HOST=\|HOST_PORT\|^CALLSIGN\|LIMITER_THRESH" /opt/rolink/conf/rolink.conf
+```
+Pour passer sur `rnfa.fr` (ou plus simplement : champ **Réflecteur** de la page SVXLink, puis **Sauvegarder**) :
+```
+sudo mount -o remount,rw /
+sudo sed -i 's/^HOSTS=.*/HOSTS=rnfa.fr/' /opt/rolink/conf/rolink.conf
+sudo systemctl restart rolink.service
+sudo mount -o remount,ro /
+```
+Si une ancienne version de la page SVXLink a déjà enregistré la configuration, remettez aussi les valeurs d'origine
+du limiteur d'émission et de l'indicatif APRS (voir [Dépannage](#dépannage)) :
+```
+sudo mount -o remount,rw /
+F=/opt/rolink/conf/rolink.conf
+sudo sed -i '/^\[TxLocal\]/,/^\[/ s/^LIMITER_THRESH=.*/LIMITER_THRESH=-6/' $F
+sudo sed -i '/^\[LocationInfo\]/,/^\[/ s/^CALLSIGN=.*/CALLSIGN=EL-VOTRE-INDICATIF/' $F
+sudo systemctl restart rolink.service
+sudo mount -o remount,ro /
+```
+
+**6. Roger Beep et délai conseillé**
+Les anciens fichiers ont souvent `RGR_SOUND_DELAY=1` : le bip est alors coupé une fois sur deux.
+```
+sudo mount -o remount,rw /
+sudo sed -i 's/^RGR_SOUND_DELAY=.*/RGR_SOUND_DELAY=500/' /opt/rolink/conf/rolink.conf
+sudo systemctl restart rolink.service
+sudo mount -o remount,ro /
+```
+
+**7. Sons HotLink (facultatif)**
+Copiez `connexion.wav` et `perte-reseau.wav` dans `/opt/rolink/share/sounds/fr_FR/Core/` (FileZilla, après
+`sudo mount -o remount,rw /`), puis lancez une mise à jour depuis le Dashboard ou :
+```
+sudo /usr/local/bin/update-dash.sh
+```
+Si la mélodie de perte de réseau ne joue pas, appliquez la réparation décrite dans [Dépannage](#dépannage)
+(`prev_announce_connection_time`).
+
+**8. En cas de problème : revenir à l'ancien Dashboard et à l'ancienne configuration**
+```
+sudo mount -o remount,rw /
+sudo rsync -a --delete /var/www/html.old/ /var/www/html/
+sudo cp /opt/rolink/conf/rolink.conf.avant-migration /opt/rolink/conf/rolink.conf
+sudo systemctl restart rolink.service
+sudo mount -o remount,ro /
+```
+
+> L'ancien script `setup.sh` installe le Dashboard dans `/var/www/html/rolink` : sur un HotLink RNFA, utilisez
+> uniquement la commande de l'étape 3.
 
 ---
 
@@ -229,7 +322,111 @@ Conseil : faites une sauvegarde avant chaque mise à jour importante.
 
 ---
 
+## Sons et Roger Beep
+
+Les sons du HotLink sont joués par SVXLink, d'après les fichiers de RoLink
+`/opt/rolink/share/events.d/local/Logic.tcl` et `ReflectorLogic.tcl`. Avant chaque modification, une copie est gardée
+à côté du fichier (`.avant-sons`, `.avant-vars`…) ; la mise à jour du Dashboard ne touche pas à ces fichiers,
+sauf pour activer les mélodies WAV ci-dessous.
+
+**Mélodies de connexion et de perte de réseau**
+- Placez `connexion.wav` et `perte-reseau.wav` dans `/opt/rolink/share/sounds/fr_FR/Core/`
+  (WAV mono, 16 bits, 16 000 Hz, 1 à 3 secondes), puis lancez une mise à jour : elles remplacent les notes d'origine.
+- Sans ces fichiers, les notes d'origine de RoLink jouent.
+- La mélodie de perte de réseau se répète à chaque tentative de reconnexion (environ toutes les 20 s).
+
+**Roger Beep** (bip à la fin de votre passage)
+- **Oui / Non** : page SVXLink, réglage *Roger Beep* (`RGR_SOUND_ALWAYS` dans `rolink.conf`).
+- **Délai** avant le bip : `RGR_SOUND_DELAY` (en ms) dans `rolink.conf`. Avec une valeur trop courte (1 ms), le talkie
+  n'est pas encore repassé en réception : le bip est coupé ou absent une fois sur deux. **500** convient à la plupart
+  des talkies ; `-1` coupe le bip.
+- Les notes du bip se trouvent dans `proc send_rgr_sound` de `Logic.tcl` (`playTone fréquence volume durée`).
+- **Bip de fin de parole du réflecteur** : 3 notes montantes (440, 659, 880) jouées par `ReflectorLogic.tcl` à chaque
+  « Talker stop », y compris après votre propre passage. Il est indépendant du réglage Roger Beep.
+- **Protection anti-kerchunk de RoLink** : `Logic.tcl` compte les passages de moins de 3 secondes
+  (`/dev/shm/svx`) et ne remet le compteur à zéro que lorsque le HotLink passe en émission. Le Roger Beep déclenche
+  justement cette émission après chaque passage. Avec Roger Beep sur **Non**, si l'émission du HotLink se bloque,
+  vérifiez le compteur avec `cat /dev/shm/svx` et repassez sur **Oui**.
+
+**Retrouver un état qui fonctionne**
+
+Après avoir validé vos réglages, gardez-en une copie :
+```
+sudo mount -o remount,rw /
+L=/opt/rolink/share/events.d/local
+sudo cp $L/ReflectorLogic.tcl $L/ReflectorLogic.tcl.valide
+sudo cp $L/Logic.tcl $L/Logic.tcl.valide
+sudo cp /opt/rolink/conf/rolink.conf /opt/rolink/conf/rolink.conf.valide
+sudo mount -o remount,ro /
+```
+Pour y revenir :
+```
+sudo mount -o remount,rw /
+L=/opt/rolink/share/events.d/local
+sudo cp $L/ReflectorLogic.tcl.valide $L/ReflectorLogic.tcl
+sudo cp $L/Logic.tcl.valide $L/Logic.tcl
+sudo cp /opt/rolink/conf/rolink.conf.valide /opt/rolink/conf/rolink.conf
+sudo systemctl restart rolink.service
+sudo mount -o remount,ro /
+```
+
+---
+
 ## Dépannage
+
+Pour suivre ce que fait SVXLink en direct pendant un essai : `tail -n 0 -f /tmp/svxlink.log` (**Ctrl + C** pour arrêter).
+
+**Le HotLink ne se connecte pas au réflecteur**
+- `Connection refused` : le serveur ne répond pas à cette adresse. Vérifiez le réflecteur dans la page SVXLink
+  (le réflecteur du réseau est `rnfa.fr`, port `5300`).
+- `Access denied` : le réflecteur refuse l'indicatif ou la clé. Juste après un enregistrement (SVXLink redémarre),
+  c'est souvent passager : **attendez 1 à 2 minutes** avant de tester. Si cela dure, vérifiez l'indicatif et le mot
+  de passe ; deux HotLinks connectés avec le même identifiant se gênent.
+- Contrôle : `grep -E "Access denied|Authentication OK|Connection established" /tmp/svxlink.log | tail -5`
+
+**Le réflecteur a changé tout seul après un enregistrement (versions 2.0.15 et antérieures)**
+Les anciennes versions de la page SVXLink ne lisaient pas la ligne `HOSTS=` : le champ restait vide et
+l'enregistrement mettait `rnfa.fr`, remettait le limiteur d'émission à 0 et recopiait l'indicatif de balise dans
+`[LocationInfo]`. Après la mise à jour, vérifiez :
+`grep -n "^HOSTS\|LIMITER_THRESH\|^CALLSIGN" /opt/rolink/conf/rolink.conf`
+(valeurs d'origine : `LIMITER_THRESH=0` en réception, `-6` en émission ; `CALLSIGN=EL-…` dans `[LocationInfo]`).
+
+**Passage haché : le HotLink perd le signal pendant qu'on parle**
+Dans le journal, plusieurs `The squelch is OPEN` / `CLOSED` pendant un seul passage. Le squelch se referme à la
+moindre micro-coupure quand `SQL_HANGTIME` est court (100 ms). Valeurs de la configuration d'origine RoLinkX :
+```
+sudo mount -o remount,rw /
+sudo cp /opt/rolink/conf/rolink.conf /opt/rolink/conf/rolink.conf.avant-sql
+sudo sed -i -e 's/^SQL_HANGTIME=.*/SQL_HANGTIME=250/' -e 's/^SQL_TAIL_ELIM=.*/SQL_TAIL_ELIM=250/' /opt/rolink/conf/rolink.conf
+sudo systemctl restart rolink.service
+sudo mount -o remount,ro /
+```
+
+**`Distortion detected! Please lower the input volume!`**
+Le son reçu du talkie est trop fort : les autres stations vous entendent saturé. Baissez **ADC Gain** et/ou
+**Mic1 Boost** dans **Config → Contrôle audio** (effet immédiat). `PEAK_METER=0` dans `rolink.conf` masque
+seulement ces messages, sans changer le son.
+
+**Le début du Roger Beep ou des messages est coupé**
+L'émetteur n'a pas le temps de démarrer : `TX_DELAY` (valeur d'origine **875** ms, champ *TX Delay* de la page SVXLink).
+
+**La mélodie de perte de réseau ne joue pas quand le HotLink n'a jamais pu se connecter**
+Le journal affiche `can't read "prev_announce_connection_time": no such variable` (défaut du fichier RoLink).
+Réparation (2 lignes ajoutées, copie `ReflectorLogic.tcl.avant-vars`) :
+```
+F=/opt/rolink/share/events.d/local/ReflectorLogic.tcl
+sudo mount -o remount,rw /
+[ -f $F.avant-vars ] || sudo cp $F $F.avant-vars
+grep -q 'HOTLINK-VARS' $F || sudo sed -i '/^proc disconnected {} {/a\  if {![info exists ::ReflectorLogic::prev_announce_connection_time]} { set ::ReflectorLogic::prev_announce_connection_time 0 } ;# HOTLINK-VARS\n  if {![info exists ::ReflectorLogic::announce_connection_status]} { set ::ReflectorLogic::announce_connection_status 1 } ;# HOTLINK-VARS' $F
+sudo systemctl restart rolink.service
+sudo mount -o remount,ro /
+```
+
+**Le HotLink émet une seconde, 30 s après un passage**
+C'est normal : le TG est libéré (`Selecting TG #0`, réglage `TG_SELECT_TIMEOUT=30`) et le HotLink le signale par un bip.
+
+**« Mise à jour disponible » n'apparaît pas tout de suite**
+La vérification se fait toutes les 5 minutes ; ouvrez la page **Mise à jour** pour vérifier immédiatement.
 
 **La mise à jour échoue**
 - Vérifiez que le HotLink a accès à Internet (la page **Statut** affiche l'IP externe).
@@ -302,6 +499,12 @@ jamais écrasé par les mises à jour.
    option 5 du script d'installation du système SVXLink. La tuile *Système des fichiers* de la page Statut permet de basculer
    entre lecture seule et lecture / écriture.
 3. **Wi-Fi** : uniquement en 2,4 GHz.
+4. **Configuration SVXLink par défaut** : le bouton *Restore defaults* de la page SVXLink copie le modèle
+   `assets/rolink.conf` (réflecteur `rnfa.fr`, Roger Beep activé avec un délai de 500 ms, réglages d'origine du HotLink).
+   Les réglages personnels (indicatif, clé, position…) sont alors à refaire.
+5. **Configuration d'origine RoLinkX** (YO6NAM) : valeurs de squelch `SQL_START_DELAY=350`, `SQL_DELAY=500`,
+   `SQL_HANGTIME=250`, `SQL_TAIL_ELIM=250`, `MUTE_RX_ON_TX=1`, `MUTE_TX_ON_RX=1` ; le modèle HotLink utilise des
+   valeurs plus courtes (100 / 100 / 100 / 50, 0, 0) pour une réponse plus rapide.
 
 ---
 

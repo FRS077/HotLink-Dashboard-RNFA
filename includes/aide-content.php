@@ -75,7 +75,35 @@ function aideForm()
       <li>Si vous êtes sur le <b>RNFA</b>, après les modifications il faut <b>absolument faire une sauvegarde</b>.</li>
       <li>Dans <b>Réflecteur (IP/DNS)</b>, mettez l’adresse du serveur : <b>rnfa.fr</b>.</li>
       <li><b>Créez un nouveau profil</b>, nommez-le <b>RNFA</b>, puis <b>sauvegardez</b>.</li>
+      <li>Après l’enregistrement, SVXLink redémarre : <b>attendez 1 à 2 minutes</b> avant de tester (le réflecteur peut refuser la connexion pendant ce temps).</li>
     </ol>
+    <h3>Mode expert / mode débutant</h3>
+    <p>La page s’ouvre en <b>mode expert</b> (aides masquées). Activez l’interrupteur en haut de la page pour passer en
+    <b>mode débutant</b> : une explication s’affiche sous chaque réglage. Le choix est mémorisé sur votre navigateur.</p>
+    <h3>Roger Beep</h3>
+    <ul>
+      <li><b>Oui</b> : un bip court est émis à la fin de chaque passage pour confirmer que le HotLink vous a reçu.</li>
+      <li><b>Non</b> : pas de bip. Le bip de fin de parole du réflecteur peut quand même être entendu.</li>
+      <li>Bip coupé ou absent une fois sur deux : le délai <code>RGR_SOUND_DELAY</code> est trop court (500 ms conseillé).</li>
+    </ul>
+
+    <h2>Section : Position</h2>
+    <p>Envoie la <b>position</b> et la <b>fréquence</b> du HotLink au réseau APRS (cartes comme <b>aprs.fi</b>) et à la carte EchoLink.</p>
+    <ol>
+      <li>Ouvrez <b>Position</b> et passez en <b>mode débutant</b> pour voir les explications.</li>
+      <li>Indicatif : <b>EL-</b> (hotspot) ou <b>ER-</b> (relais), ex. <b>EL-FRS077</b>.</li>
+      <li>Latitude / longitude au format <b>47.54.38N</b> / <b>1.54.30E</b> : collez vos coordonnées GPS décimales
+      (ex. <b>47.9106, 1.9083</b>) dans <b>Coordonnées GPS</b> puis cliquez sur <b>Convertir</b>.</li>
+      <li>Indiquez la <b>fréquence</b>, activez <b>Envoyer la position du HotLink</b>, puis <b>Sauvegarder</b>.</li>
+    </ol>
+    <p>Désactiver l’interrupteur arrête l’envoi en gardant vos réglages.</p>
+
+    <h2>Section : Mise à jour</h2>
+    <ul>
+      <li><b>Lancer la mise à jour</b> : installe la dernière version publiée. Vos réglages et profils sont conservés.</li>
+      <li><b>Mise à jour automatique</b> : interrupteur en bas de la page ; le HotLink se met à jour chaque nuit à 3 h 00.</li>
+      <li>Une nouvelle version est signalée par un point sur le menu <b>Mise à jour</b> (vérification toutes les 5 minutes).</li>
+    </ul>
 
     <h2>Section : SA818 / SA868</h2>
     <p>Cette section permet de configurer l’émetteur-récepteur selon la version installée sur votre HotLink :</p>
@@ -113,12 +141,21 @@ sudo rm /var/www/html/profiles/hl-auth.php
 sudo mount -o remount,ro /</pre>
     <p>Le Dashboard est alors accessible sans mot de passe : définissez-en un nouveau dans <b>Config</b>.</p>
 
+    <h2>Passer d’une ancienne version RoLink / HotLink</h2>
+    <p>Sur un HotLink qui a encore l’ancien Dashboard, une seule commande en SSH (identifiant <code>root</code>) installe la nouvelle version :</p>
+    <pre class="hl-aide-pre">curl -fsSL https://raw.githubusercontent.com/FRS077/HotLink-Dashboard-RNFA/main/assets/update-dash.sh | sudo bash</pre>
+    <p>Ensuite, le menu <b>Mise à jour</b> suffit. Le réflecteur du réseau est <b>rnfa.fr</b> (port 5300), qui remplace f62dmr.fr.
+    Toutes les commandes (sauvegarde, vérifications, retour en arrière) sont détaillées dans le fichier <b>README</b> du dépôt GitHub.</p>
+
     <h2>Récapitulatif des bonnes pratiques</h2>
     <table class="table hl-aide-table">
       <tr><th>Section</th><th>Point clé</th></tr>
       <tr><td>Wi-Fi</td><td>Toujours sauvegarder</td></tr>
       <tr><td>SVXLink</td><td>Profil RNFA + rnfa.fr</td></tr>
+      <tr><td>SVXLink</td><td>Après « Sauvegarder », attendre 1 à 2 minutes avant de tester</td></tr>
+      <tr><td>Position</td><td>Indicatif EL-… ou ER-… obligatoire</td></tr>
       <tr><td>Config</td><td>Mot de passe : champ vide = pas de changement</td></tr>
+      <tr><td>Config → Contrôle audio</td><td>Message « Distortion detected » : baisser ADC Gain / Mic1 Boost</td></tr>
     </table>
 
     <h2>Codes DTMF</h2>
