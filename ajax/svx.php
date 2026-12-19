@@ -79,6 +79,7 @@ if (isset($_GET['getProxyList'])) {
 }
 
 // Retrieve POST vars (defaults if empty values to avoid locking the config file)
+// Roger Beep, modules, annonce : "0" est un vrai choix (Non / Aucun), il ne doit pas devenir la valeur par défaut
 $frmProfile     = (isset($_POST['prn'])) ? filter_input(INPUT_POST, 'prn', FILTER_SANITIZE_ADD_SLASHES) : '';
 $frmReflector   = (empty($_POST['ref'])) ? 'rnfa.fr' : preg_replace('/^(http(s)?:\/\/)?(www.)?|(\/)/i', '', filter_input(INPUT_POST, 'ref', FILTER_SANITIZE_ADD_SLASHES));
 $frmPort        = (empty($_POST['prt'])) ? '5300' : filter_input(INPUT_POST, 'prt', FILTER_SANITIZE_NUMBER_INT);
@@ -92,13 +93,13 @@ $frmShortId     = (isset($_POST['sid']) && $_POST['sid'] !== '') ? filter_input(
 $frmLongId      = (isset($_POST['lid']) && $_POST['lid'] !== '') ? filter_input(INPUT_POST, 'lid', FILTER_SANITIZE_NUMBER_INT) : '60';
 $frmType        = (empty($_POST['tip'])) ? '1' : filter_input(INPUT_POST, 'tip', FILTER_SANITIZE_ADD_SLASHES);
 $frmBitrate     = (empty($_POST['cbr'])) ? '20000' : filter_input(INPUT_POST, 'cbr', FILTER_SANITIZE_ADD_SLASHES);
-$frmRogerBeep   = (empty($_POST['rgr'])) ? '1' : filter_input(INPUT_POST, 'rgr', FILTER_SANITIZE_NUMBER_INT);
+$frmRogerBeep   = (!isset($_POST['rgr']) || $_POST['rgr'] === '') ? '1' : filter_input(INPUT_POST, 'rgr', FILTER_SANITIZE_NUMBER_INT);
 $frmRxGPIO      = (empty($_POST['rxp'])) ? 'gpio10' : filter_input(INPUT_POST, 'rxp', FILTER_SANITIZE_ADD_SLASHES);
 $frmTxGPIO      = (empty($_POST['txp'])) ? 'gpio7' : filter_input(INPUT_POST, 'txp', FILTER_SANITIZE_ADD_SLASHES);
 $frmDefaultTg   = (empty($_POST['dtg'])) ? '59' : trim(filter_input(INPUT_POST, 'dtg', FILTER_SANITIZE_NUMBER_INT));
 $frmMonitorTgs  = (empty($_POST['mtg'])) ? '59' : filter_input(INPUT_POST, 'mtg', FILTER_SANITIZE_ADD_SLASHES);
 $frmTgTimeOut   = (empty($_POST['tgt'])) ? '30' : filter_input(INPUT_POST, 'tgt', FILTER_SANITIZE_NUMBER_INT);
-$frmACStatus    = (empty($_POST['acs'])) ? '1' : filter_input(INPUT_POST, 'acs', FILTER_SANITIZE_NUMBER_INT);
+$frmACStatus    = (!isset($_POST['acs']) || $_POST['acs'] === '') ? '1' : filter_input(INPUT_POST, 'acs', FILTER_SANITIZE_NUMBER_INT);
 $frmDeEmphasis  = (empty($_POST['rxe'])) ? '0' : filter_input(INPUT_POST, 'rxe', FILTER_SANITIZE_NUMBER_INT);
 $frmPreEmphasis = (empty($_POST['txe'])) ? '0' : filter_input(INPUT_POST, 'txe', FILTER_SANITIZE_NUMBER_INT);
 $frmMasterGain  = (empty($_POST['mag'])) ? '0' : filter_input(INPUT_POST, 'mag', FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
@@ -108,7 +109,7 @@ $frmTxTimeOut   = (empty($_POST['txt'])) ? '280' : filter_input(INPUT_POST, 'txt
 $frmSqlDelay    = (empty($_POST['sqd'])) ? '100' : filter_input(INPUT_POST, 'sqd', FILTER_SANITIZE_NUMBER_INT);
 $frmDelProfile  = (empty($_POST['prd'])) ? '' : filter_input(INPUT_POST, 'prd', FILTER_SANITIZE_ADD_SLASHES);
 $frmFanStart    = (empty($_POST['fan'])) ? '0' : filter_input(INPUT_POST, 'fan', FILTER_SANITIZE_NUMBER_INT);
-$frmModules     = (empty($_POST['mod'])) ? '1' : filter_input(INPUT_POST, 'mod', FILTER_SANITIZE_NUMBER_INT);
+$frmModules     = (!isset($_POST['mod']) || $_POST['mod'] === '') ? '1' : filter_input(INPUT_POST, 'mod', FILTER_SANITIZE_NUMBER_INT);
 $frmTxDelay     = (empty($_POST['txd'])) ? '300' : filter_input(INPUT_POST, 'txd', FILTER_SANITIZE_NUMBER_INT);
 
 /* EchoLink module */
