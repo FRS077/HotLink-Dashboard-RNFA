@@ -1444,6 +1444,7 @@ $(document).ready(function () {
         cfgDetectSa: $('#cfgDetectSa').prop('checked'),
         cfgFreeSpace: $('#cfgFreeSpace').prop('checked'),
         cfgTempOffset: $('#cfgTempOffset').prop('checked'),
+        cfgNetAlert: $('#cfgNetAlert').prop('checked'),
         cfgAutoConnect: $('#cfgAutoConnect').val(),
         accessPassword: $('#accessPassword').val(),
         timezone: $('#timezone').val(),

@@ -1,0 +1,58 @@
+#!/bin/bash
+#   HotLink Dashboard RNFA — mélodie quand Internet est perdu ou revient
+#   Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+#   Licence GPL v2 ou ultérieure.
+#
+#   Lancé chaque minute par /etc/cron.d/hotlink-netwatch.
+#   - Internet perdu (2 essais ratés de suite, ~2 min) : mélodie 880 -> 659 -> 440 Hz
+#   - Internet revenu                                  : mélodie 440 -> 659 -> 880 Hz
+#   Mêmes notes que la mélodie d'origine de RoLink (local/ReflectorLogic.tcl).
+#   Les notes sont jouées par SVXLink : la règle HOTLINK-PROFILS de local/Logic.tcl
+#   reconnaît les commandes internes 99990 (perdu) et 99991 (revenu).
+#   Interrupteur : Config > « Mélodie si perte d'Internet » (cfgNetAlert dans config.php).
+
+STATE=/tmp/hotlink-net.state
+CFG=/var/www/html/config.php
+
+# Interrupteur coupé dans Config : rien à faire
+if [ -r "$CFG" ] && grep -Eq "'cfgNetAlert'[[:space:]]*=>[[:space:]]*'false'" "$CFG"; then
+    exit 0
+fi
+# SVXLink doit tourner pour jouer la mélodie
+pgrep -x svxlink >/dev/null 2>&1 || exit 0
+[ -e /tmp/dtmf ] || exit 0
+
+online() {
+    local h
+    for h in 1.1.1.1 8.8.8.8 9.9.9.9; do
+        ping -c 1 -W 3 "$h" >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+
+prev=ok; fails=0
+[ -f "$STATE" ] && read -r prev fails < "$STATE"
+prev=${prev:-ok}
+fails=${fails:-0}
+
+play() {
+    timeout 3 sh -c "echo '$1#' > /tmp/dtmf" 2>/dev/null
+}
+
+if online; then
+    if [ "$prev" = "down" ]; then
+        play 99991
+        logger -t hotlink-netwatch "Internet revenu"
+    fi
+    echo "ok 0" > "$STATE"
+else
+    fails=$((fails + 1))
+    if [ "$prev" = "ok" ] && [ "$fails" -ge 2 ]; then
+        play 99990
+        logger -t hotlink-netwatch "Internet perdu"
+        echo "down $fails" > "$STATE"
+    else
+        echo "$prev $fails" > "$STATE"
+    fi
+fi
+exit 0

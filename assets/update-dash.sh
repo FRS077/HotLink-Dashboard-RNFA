@@ -164,10 +164,36 @@ if [ -f "$TMP_DIR/assets/hotlink-profile" ]; then
     install -o root -g root -m 755 "$TMP_DIR/assets/hotlink-profile" /usr/local/bin/hotlink-profile \
         && echo "Script des profils DTMF installé."
 fi
+# Mélodie quand Internet est perdu / revient (vérifié chaque minute)
+if [ -f "$TMP_DIR/assets/hotlink-netwatch" ]; then
+    install -o root -g root -m 755 "$TMP_DIR/assets/hotlink-netwatch" /usr/local/bin/hotlink-netwatch
+    if [ -d /etc/cron.d ]; then
+        printf '%s\n' '# HotLink Dashboard RNFA : mélodie si Internet est perdu ou revient (interrupteur dans Config)' \
+            'SHELL=/bin/sh' 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' \
+            '* * * * * root /usr/local/bin/hotlink-netwatch' > /etc/cron.d/hotlink-netwatch
+        chmod 644 /etc/cron.d/hotlink-netwatch
+        echo "Mélodie de perte d'Internet installée."
+    fi
+fi
+
 LOGIC_TCL=/opt/rolink/share/events.d/local/Logic.tcl
 # Règle ajoutée au début de dtmf_cmd_received
-# (version 4 : « activation » + nom du profil ; lettres épelées, chiffres dits comme pour l'adresse IP 25#)
-HL_TCL_BLOCK='  # HOTLINK-PROFILS v4 : changement de profil par code DTMF (HotLink Dashboard RNFA, FRS077)
+# (version 5 : profils par code DTMF + mélodie de perte / retour d'Internet jouée pour hotlink-netwatch)
+HL_TCL_BLOCK='  # HOTLINK-PROFILS v5 : profils par code DTMF et mélodie Internet (HotLink Dashboard RNFA, FRS077)
+  if {$cmd == "99990"} {
+    playSilence 200
+    playTone 880 200 50
+    playTone 659 200 50
+    playTone 440 200 50
+    return 1
+  }
+  if {$cmd == "99991"} {
+    playSilence 200
+    playTone 440 200 50
+    playTone 659 200 50
+    playTone 880 200 50
+    return 1
+  }
   if {[file executable /usr/local/bin/hotlink-profile] && ![catch {exec /usr/local/bin/hotlink-profile --info $cmd} hlInfo]} {
     set hlParts [split $hlInfo "|"]
     puts "DTMF $cmd# : changement de profil HotLink ($hlInfo)"
@@ -181,7 +207,7 @@ HL_TCL_BLOCK='  # HOTLINK-PROFILS v4 : changement de profil par code DTMF (HotLi
     return 1
   }
   # HOTLINK-PROFILS fin'
-if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS v4' "$LOGIC_TCL" \
+if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS v5' "$LOGIC_TCL" \
    && grep -q '^proc dtmf_cmd_received {cmd} {' "$LOGIC_TCL"; then
     [ -f "$LOGIC_TCL.avant-hotlink" ] || cp -p "$LOGIC_TCL" "$LOGIC_TCL.avant-hotlink"
     tmp=$(mktemp)
@@ -194,9 +220,9 @@ if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HO
         { print }
         /^proc dtmf_cmd_received \{cmd\} \{/ && !done { print ENVIRON["HL_TCL_BLOCK"]; done = 1 }
     ' "$LOGIC_TCL" > "$tmp"
-    if [ "$(grep -c 'HOTLINK-PROFILS' "$tmp")" = 2 ] && grep -q 'HOTLINK-PROFILS v4' "$tmp"; then
+    if [ "$(grep -c 'HOTLINK-PROFILS' "$tmp")" = 2 ] && grep -q 'HOTLINK-PROFILS v5' "$tmp"; then
         cat "$tmp" > "$LOGIC_TCL"
-        echo "Codes DTMF des profils activés, avec annonce du profil (original : $LOGIC_TCL.avant-hotlink)."
+        echo "Codes DTMF des profils et mélodie Internet activés (original : $LOGIC_TCL.avant-hotlink)."
         systemctl restart rolink.service 2>/dev/null || true
     fi
     rm -f "$tmp"
