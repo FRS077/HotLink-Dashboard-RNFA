@@ -18,10 +18,13 @@
  *   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 /*
- * Profils SVXLink (profiles/NOM.json) et leur code DTMF « 8… # ».
- * Le code est enregistré dans le profil (clé "dtmf", sans le #, ex. "81").
- * Automatique : premier code libre 81…89, puis 810…899.
- * Personnalisé : 8 suivi de 1 à 3 chiffres, unique.
+ * Profils SVXLink (profiles/NOM.json) et leur code DTMF « 9… # ».
+ * Le code est enregistré dans le profil (clé "dtmf", sans le #, ex. "91").
+ * 9 : seul premier chiffre libre (0 à 8 et 10 sont des modules SVXLink).
+ * Codes réservés du HotLink (local/Logic.tcl) : 93, 939, 97, 98.
+ * Automatique : premier code libre 91, 92, 94, 95, 96, 99, puis 910…999.
+ * Personnalisé : 9 suivi de 1 à 3 chiffres, unique et non réservé.
+ * Les anciens codes 8… (version précédente) sont convertis en 9… automatiquement.
  */
 
 if (!function_exists('hlProfilesDir')) {
@@ -46,12 +49,25 @@ if (!function_exists('hlProfilesDir')) {
             if (!is_array($p)) {
                 continue;
             }
-            $code = (isset($p['dtmf']) && hlProfileCodeOk((string) $p['dtmf'])) ? (string) $p['dtmf'] : '';
+            $code = isset($p['dtmf']) ? (string) $p['dtmf'] : '';
+            // ancien code 8… (le 8 est le module Trx de SVXLink) : devient 9… si possible
+            if (preg_match('/^8(\d{1,3})$/', $code, $m8)) {
+                $code = '9' . $m8[1];
+                $conv = true;
+            } else {
+                $conv = false;
+            }
+            if (!hlProfileCodeOk($code)) {
+                $code = '';
+            }
             if ($code !== '' && isset($used[$code])) {
                 $code = '';           // doublon : recalculé
             }
             if ($code !== '') {
                 $used[$code] = true;
+                if ($conv) {
+                    hlProfileSetCode(basename($f), $code);
+                }
             } else {
                 $todo[] = count($list);
             }
@@ -75,21 +91,24 @@ if (!function_exists('hlProfilesDir')) {
         return $list;
     }
 
+    /* Codes DTMF déjà utilisés par le HotLink (ne jamais les donner à un profil) */
+    function hlProfileReserved()
+    {
+        return ['93', '939', '97', '98'];
+    }
+
     function hlProfileCodeOk($code)
     {
-        return (bool) preg_match('/^8\d{1,3}$/', $code);
+        return (bool) preg_match('/^9\d{1,3}$/', $code) && !in_array($code, hlProfileReserved(), true);
     }
 
     function hlProfileNextCode(array $used)
     {
-        for ($n = 1; $n <= 9; $n++) {
-            if (!in_array('8' . $n, array_map('strval', $used), true)) {
-                return '8' . $n;
-            }
-        }
-        for ($n = 10; $n <= 999; $n++) {
-            if (!in_array('8' . $n, array_map('strval', $used), true)) {
-                return '8' . $n;
+        $used = array_map('strval', $used);
+        for ($n = 1; $n <= 999; $n++) {
+            $c = '9' . $n;
+            if (hlProfileCodeOk($c) && !in_array($c, $used, true)) {
+                return $c;
             }
         }
         return '';

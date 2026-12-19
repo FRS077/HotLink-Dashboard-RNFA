@@ -502,9 +502,13 @@ if (!empty($frmProfile)) {
     $old    = json_decode((string) @file_get_contents($profilesPath . $proFileName), true);
     $used   = hlProfileUsedCodes($proFileName);
     if ($wanted !== '') {
-        $code = (strpos($wanted, '8') === 0) ? $wanted : '8' . $wanted;
+        $code = '9' . $wanted;
+        if (in_array($code, hlProfileReserved(), true)) {
+            echo '<b>Le code ' . $code . '# est réservé</b> à une fonction du HotLink (93, 939, 97, 98). Profil non enregistré.';
+            exit(0);
+        }
         if (!hlProfileCodeOk($code)) {
-            echo '<b>Code DTMF invalide :</b> 8 suivi de 1 à 3 chiffres (ex. 82 ou 831). Profil non enregistré.';
+            echo '<b>Code DTMF invalide :</b> 9 suivi de 1 à 3 chiffres (ex. 92 ou 931). Profil non enregistré.';
             exit(0);
         }
         if (in_array($code, $used, true)) {

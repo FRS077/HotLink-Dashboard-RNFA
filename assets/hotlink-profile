@@ -1,0 +1,65 @@
+#!/bin/bash
+#   HotLink Dashboard RNFA — changement de profil par code DTMF tapé sur la radio
+#   Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+#   Licence GPL v2 ou ultérieure.
+#
+#   Appelé par SVXLink (règle ajoutée dans /opt/rolink/share/events.d/local/Logic.tcl) :
+#     hotlink-profile --has 92     -> code 0 si un profil porte le code 92#
+#     hotlink-profile --apply 92   -> applique ce profil (en arrière-plan : RoLink redémarre)
+#   Les profils sont ceux créés dans le Dashboard : /var/www/html/profiles/NOM.json
+
+WEB_DIR=/var/www/html
+PROFILES="$WEB_DIR/profiles"
+LOG=/tmp/hotlink-profile.log
+
+find_profile() {
+    local code f
+    code=$(printf '%s' "$1" | tr -cd '0-9')
+    [ -n "$code" ] || return 1
+    for f in "$PROFILES"/*.json; do
+        [ -f "$f" ] || continue
+        if grep -Eq "\"dtmf\"[[:space:]]*:[[:space:]]*\"$code\"" "$f"; then
+            printf '%s\n' "$f"
+            return 0
+        fi
+    done
+    return 1
+}
+
+case "$1" in
+    --has)
+        find_profile "$2" >/dev/null
+        ;;
+    --apply)
+        f=$(find_profile "$2") || exit 1
+        name=$(basename "$f")
+        # hors du service RoLink : il va être redémarré pendant le changement
+        if command -v systemd-run >/dev/null 2>&1; then
+            systemd-run --quiet --no-block --collect /usr/local/bin/hotlink-profile --apply-now "$name" \
+                || setsid nohup /usr/local/bin/hotlink-profile --apply-now "$name" >/dev/null 2>&1 &
+        else
+            setsid nohup /usr/local/bin/hotlink-profile --apply-now "$name" >/dev/null 2>&1 &
+        fi
+        ;;
+    --apply-now)
+        # un seul changement à la fois (codes tapés coup sur coup)
+        exec 9>/tmp/hotlink-profile.lock
+        flock -w 60 9 || exit 1
+        sleep 3   # laisse SVXLink finir l'annonce vocale
+        {
+            printf '%s DTMF : profil %s\n' "$(date '+%d/%m/%Y %H:%M:%S')" "$2"
+            php -r '
+                chdir("/var/www/html/includes");
+                require "functions.php";
+                require_once "profiles.php";
+                list($ok, $msg) = hlProfileApply($argv[1]);
+                echo strip_tags($msg), PHP_EOL;
+                exit($ok ? 0 : 1);
+            ' -- "$2"
+        } >> "$LOG" 2>&1
+        ;;
+    *)
+        echo "Usage : $0 --has CODE | --apply CODE" >&2
+        exit 2
+        ;;
+esac

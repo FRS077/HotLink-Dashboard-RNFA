@@ -47,6 +47,7 @@ function dtmfPageForm()
             ['25#', 'Adresse IP', 'Annonce l’adresse IP locale du HotLink', ''],
             ['26#', 'Température', 'Annonce la température du HotLink', ''],
             ['37#', 'Ventilateur', 'Met en marche le ventilateur', ''],
+            ['38#', 'Arrêt ventilateur', 'Arrête le ventilateur', ''],
         ],
         'Système' => [
             ['#', 'Tout stopper', 'Désactive tous les codes DTMF actifs', ''],
@@ -80,7 +81,7 @@ function dtmfPageForm()
     }
     $profBlock = ($profHtml !== '')
         ? '<div class="hl-dt-h">Profils (changer de réflecteur)</div><div class="hl-prof">' . $profHtml . '</div>
-        <p class="hl-dt-hint">Cliquez sur un profil pour l’appliquer : le HotLink change de réflecteur et se reconnecte en ~5 s. Les codes se créent avec les profils (page <a href="./?p=svx">SVXLink</a>).</p>'
+        <p class="hl-dt-hint">Cliquez sur un profil pour l’appliquer, ou tapez son code sur votre radio : le HotLink change de réflecteur et se reconnecte en ~10 s. Les codes se créent avec les profils (page <a href="./?p=svx">SVXLink</a>).</p>'
         : '<div class="hl-dt-h">Profils (changer de réflecteur)</div><p class="hl-dt-hint">Aucun profil pour l’instant : créez-en un dans la page <a href="./?p=svx">SVXLink</a>, il recevra automatiquement son code DTMF.</p>';
 
     $fnHtml = '';

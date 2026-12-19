@@ -159,6 +159,38 @@ if ! grep -rqs 'NOPASSWD:/usr/local/bin/hotlink-fixperms' /etc/sudoers /etc/sudo
     rm -f "$tmp"
 fi
 
+# Changement de profil par code DTMF tapé sur la radio (profils du Dashboard, codes 9…#)
+if [ -f "$TMP_DIR/assets/hotlink-profile" ]; then
+    install -o root -g root -m 755 "$TMP_DIR/assets/hotlink-profile" /usr/local/bin/hotlink-profile \
+        && echo "Script des profils DTMF installé."
+fi
+LOGIC_TCL=/opt/rolink/share/events.d/local/Logic.tcl
+if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS' "$LOGIC_TCL" \
+   && grep -q '^proc dtmf_cmd_received {cmd} {' "$LOGIC_TCL"; then
+    cp -p "$LOGIC_TCL" "$LOGIC_TCL.avant-hotlink"
+    tmp=$(mktemp)
+    awk '
+        { print }
+        /^proc dtmf_cmd_received \{cmd\} \{/ && !done {
+            print "  # HOTLINK-PROFILS : changement de profil par code DTMF (HotLink Dashboard RNFA, FRS077)"
+            print "  if {[file executable /usr/local/bin/hotlink-profile] && ![catch {exec /usr/local/bin/hotlink-profile --has $cmd}]} {"
+            print "    puts \"DTMF $cmd# : changement de profil HotLink\""
+            print "    playSilence 300"
+            print "    playMsg \"Core\" \"activating\""
+            print "    catch {exec /usr/local/bin/hotlink-profile --apply $cmd &}"
+            print "    return 1"
+            print "  }"
+            done = 1
+        }
+    ' "$LOGIC_TCL" > "$tmp"
+    if grep -q 'HOTLINK-PROFILS' "$tmp"; then
+        cat "$tmp" > "$LOGIC_TCL"
+        echo "Codes DTMF des profils activés (copie de l'original : $LOGIC_TCL.avant-hotlink)."
+        systemctl restart rolink.service 2>/dev/null || true
+    fi
+    rm -f "$tmp"
+fi
+
 # Droits sudo du Dashboard (première installation) : repris de setup.sh, vérifiés par visudo
 if [ ! -f /etc/sudoers.d/69_rolink ] && [ -f "$TMP_DIR/setup.sh" ]; then
     tmp=$(mktemp)

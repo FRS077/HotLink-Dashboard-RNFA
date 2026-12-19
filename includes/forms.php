@@ -452,8 +452,8 @@ function svxForm()
             <option value="auto" selected>Automatique</option>
             <option value="perso">Personnalisé…</option>
           </select>
-          <span class="input-group-text hl-pdc-perso" hidden>8</span>
-          <input id="svx_pdc" type="text" inputmode="numeric" maxlength="3" class="form-control hl-pdc-perso" placeholder="ex. 31" aria-label="Chiffres après le 8" hidden>
+          <span class="input-group-text hl-pdc-perso" hidden>9</span>
+          <input id="svx_pdc" type="text" inputmode="numeric" maxlength="3" class="form-control hl-pdc-perso" placeholder="ex. 2" aria-label="Chiffres après le 9" hidden>
           <span class="input-group-text hl-pdc-perso" hidden>#</span>
         </div>
         <div id="hlPdcHelp" class="form-text mb-2" data-next="' . htmlspecialchars($hlNext) . '">

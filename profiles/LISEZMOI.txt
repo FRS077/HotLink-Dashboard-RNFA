@@ -1,0 +1,10 @@
+HotLink Dashboard RNFA — dossier des profils
+Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+
+Ce dossier contient les données propres à chaque HotLink :
+  - les profils SVXLink (NOM.json, avec le mot de passe du réflecteur et le code DTMF du profil) ;
+  - la dernière programmation du module SA818 (sa818pgm.log) ;
+  - le mot de passe chiffré du Dashboard (hl-auth.php).
+
+Ces fichiers sont créés par le Dashboard sur le HotLink. Ils ne sont jamais publiés sur GitHub
+(voir le fichier .gitignore à la racine) et ne sont jamais effacés par les mises à jour.

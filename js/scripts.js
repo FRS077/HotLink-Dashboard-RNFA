@@ -688,14 +688,19 @@ $(document).ready(function () {
     if (!perso) { $('#svx_pdc').val(''); }
     var next = $('#hlPdcHelp').data('next');
     $('#hlPdcHelp').html(perso
-      ? 'Tapez les chiffres après le <b>8</b> (1 à 3 chiffres) : par ex. <b>31</b> donne le code <b>831#</b>.'
+      ? 'Tapez les chiffres après le <b>9</b> (1 à 3 chiffres) : par ex. <b>2</b> donne le code <b>92#</b>. Réservés : 93, 939, 97, 98.'
       : 'Automatique : ce profil recevra le code <b>' + next + '#</b> (un profil existant garde le sien). Depuis la radio, tapez le code pour passer sur ce profil.');
     if (perso) { $('#svx_pdc').trigger('focus'); }
   });
   $('#svx_pdc').on('input', function () {
     var v = $(this).val().replace(/\D/g, '').slice(0, 3);
     $(this).val(v);
-    if (v) { $('#hlPdcHelp').html('Le profil aura le code <b>8' + v + '#</b> (vérifié à l’enregistrement).'); }
+    if (v) {
+      var c = '9' + v;
+      $('#hlPdcHelp').html(['93', '939', '97', '98'].indexOf(c) >= 0
+        ? 'Le code <b>' + c + '#</b> est réservé à une fonction du HotLink : choisissez-en un autre.'
+        : 'Le profil aura le code <b>' + c + '#</b> (vérifié à l’enregistrement).');
+    }
   });
   // SVXLink delete profile
   $('#delsvxprofile').click(function () {

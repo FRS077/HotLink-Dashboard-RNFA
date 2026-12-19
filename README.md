@@ -43,6 +43,10 @@ Création de **FRS077 Romuald** pour les hotspots HotLink du groupe RNFA.
 - **Sauvegarde / restauration** de toute la configuration en un fichier.
 - **Mise à jour** du Dashboard en un clic, et **mise à jour automatique** chaque nuit (interrupteur dans Config).
 - **Version automatique** (`2.0`, `2.0.1`, `2.0.2`… avec la date) affichée en bas des pages ; **nouvelle version** signalée par un point discret sur *Mise à jour* et un lien en bas de page (vérification sur GitHub, au plus une fois par heure).
+- **Profils SVXLink avec code DTMF** : chaque profil reçoit un code `9…#` (automatique ou choisi à la création ;
+  93, 939, 97 et 98 sont réservés). Taper ce code sur la radio, ou cliquer sur le profil dans la page DTMF,
+  fait passer le HotLink sur ce réflecteur. La règle est ajoutée par la mise à jour dans
+  `/opt/rolink/share/events.d/local/Logic.tcl` (copie de l'original : `Logic.tcl.avant-hotlink`).
 - **Page DTMF** : clavier à l'écran (ou celui de l'ordinateur), changement de TG en un clic, fonctions du HotLink (perroquet, météo, IP, température…) et journal des envois.
 - **TG affiché** à côté de l'indicatif dans « Dernier trafic ».
 - **Léger pour l'Orange Pi** : flux en direct sans processus qui s'accumulent, journal lu sans être chargé en entier, pas d'attente quand Internet est coupé.
