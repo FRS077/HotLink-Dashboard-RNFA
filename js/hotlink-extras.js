@@ -300,12 +300,37 @@
             try { if (sessionStorage.getItem('hl-alert-off') && sessionStorage.getItem('hl-alert-off') !== k) { sessionStorage.removeItem('hl-alert-off'); } } catch (e) {}
             renderHealth(h);
             try { document.dispatchEvent(new CustomEvent('hl-health', { detail: h })); } catch (e) {}
+            profileWatch(h);
           }
         })
         .catch(function () {});
     }
+    /* Changement de profil (talkie, autre navigateur…) : la page s'actualise toute seule */
+    var lastCfg = null, reloading = false;
+    function profileWatch(h) {
+      if (typeof h.cfgm !== 'number') { return; }
+      if (lastCfg === null) { lastCfg = h.cfgm; return; }
+      if (h.cfgm === lastCfg || reloading) { return; }
+      lastCfg = h.cfgm;
+      var t = document.createElement('div');
+      t.className = 'hl-toast';
+      t.textContent = h.profile ? 'Profil changé : ' + h.profile + ' — actualisation…' : 'Configuration changée — actualisation…';
+      document.body.appendChild(t);
+      // ne pas perdre une saisie en cours : on attend que le champ soit quitté
+      var a = document.activeElement;
+      var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox';
+      if (typing) {
+        t.textContent += ' (après votre saisie)';
+        a.addEventListener('blur', function () { setTimeout(function () { location.reload(); }, 300); }, { once: true });
+        return;
+      }
+      reloading = true;
+      setTimeout(function () { location.reload(); }, 2500);
+    }
+    // plus fréquent sur les pages SVXLink et DTMF, où le profil est affiché
+    var hEvery = document.querySelector('.hl-inuse, .hl-dt') ? 8000 : 20000;
     pollHealth();
-    setInterval(function () { if (document.visibilityState === 'visible') { pollHealth(); } }, 20000);
+    setInterval(function () { if (document.visibilityState === 'visible') { pollHealth(); } }, hEvery);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { pollHealth(); } });
   }
 

@@ -55,4 +55,11 @@ if ($svx && is_readable($log)) {
     }
 }
 
-echo json_encode(['svx' => $svx, 'ref' => $ref, 'host' => $host, 'tg' => $tg]);
+// Profil en service et date de la configuration : le Dashboard se met à jour
+// quand le profil change (code DTMF tapé sur la radio, autre navigateur…)
+require_once __DIR__ . '/../includes/profiles.php';
+clearstatcache();
+$profile = basename(hlProfileActive(), '.json');
+$cfgm    = (int) @filemtime($cfgFile);
+
+echo json_encode(['svx' => $svx, 'ref' => $ref, 'host' => $host, 'tg' => $tg, 'profile' => $profile, 'cfgm' => $cfgm]);

@@ -165,40 +165,38 @@ if [ -f "$TMP_DIR/assets/hotlink-profile" ]; then
         && echo "Script des profils DTMF installé."
 fi
 LOGIC_TCL=/opt/rolink/share/events.d/local/Logic.tcl
-# Règle ajoutée au début de dtmf_cmd_received (version 2 : annonce le profil et le TG)
-HL_TCL_BLOCK='  # HOTLINK-PROFILS v2 : changement de profil par code DTMF (HotLink Dashboard RNFA, FRS077)
+# Règle ajoutée au début de dtmf_cmd_received
+# (version 4 : « activation » + nom du profil ; lettres épelées, chiffres dits comme pour l'adresse IP 25#)
+HL_TCL_BLOCK='  # HOTLINK-PROFILS v4 : changement de profil par code DTMF (HotLink Dashboard RNFA, FRS077)
   if {[file executable /usr/local/bin/hotlink-profile] && ![catch {exec /usr/local/bin/hotlink-profile --info $cmd} hlInfo]} {
     set hlParts [split $hlInfo "|"]
     puts "DTMF $cmd# : changement de profil HotLink ($hlInfo)"
     playSilence 300
     playMsg "Core" "activating"
     playSilence 200
-    spellWord [lindex $hlParts 0]
-    if {[lindex $hlParts 1] ne ""} {
-      playSilence 200
-      playMsg "Core" "talk_group"
-      playNumber [lindex $hlParts 1]
+    foreach hlC [split [lindex $hlParts 0] ""] {
+      if {[string is digit $hlC]} { playNumber $hlC } else { spellWord $hlC }
     }
     catch {exec /usr/local/bin/hotlink-profile --apply $cmd &}
     return 1
   }
   # HOTLINK-PROFILS fin'
-if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS v2' "$LOGIC_TCL" \
+if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS v4' "$LOGIC_TCL" \
    && grep -q '^proc dtmf_cmd_received {cmd} {' "$LOGIC_TCL"; then
     [ -f "$LOGIC_TCL.avant-hotlink" ] || cp -p "$LOGIC_TCL" "$LOGIC_TCL.avant-hotlink"
     tmp=$(mktemp)
-    # retire l'ancienne règle (version 1) puis ajoute la nouvelle
+    # retire l'ancienne règle (versions précédentes) puis ajoute la nouvelle
     HL_TCL_BLOCK="$HL_TCL_BLOCK" awk '
-        /# HOTLINK-PROFILS/ && !/ fin$/ && !skip { skip = 1; next }
-        skip && /# HOTLINK-PROFILS fin$/ { skip = 0; next }
-        skip && /^  }$/ && old { skip = 0; next }
-        skip { if ($0 ~ /^  if \{\[file executable \/usr\/local\/bin\/hotlink-profile\]/) old = 1; next }
+        # v1 : se termine par la ligne « }» ; v2 et suivantes : par « # HOTLINK-PROFILS fin »
+        !skip && /# HOTLINK-PROFILS/ && !/ fin$/ { skip = 1; mode = ($0 ~ / v[0-9]+ :/) ? "fin" : "brace"; next }
+        skip && mode == "fin" { if ($0 ~ /# HOTLINK-PROFILS fin$/) skip = 0; next }
+        skip && mode == "brace" { if ($0 ~ /^  }$/) skip = 0; next }
         { print }
         /^proc dtmf_cmd_received \{cmd\} \{/ && !done { print ENVIRON["HL_TCL_BLOCK"]; done = 1 }
     ' "$LOGIC_TCL" > "$tmp"
-    if grep -q 'HOTLINK-PROFILS v2' "$tmp" && [ "$(grep -c 'HOTLINK-PROFILS v2' "$tmp")" = 1 ]; then
+    if [ "$(grep -c 'HOTLINK-PROFILS' "$tmp")" = 2 ] && grep -q 'HOTLINK-PROFILS v4' "$tmp"; then
         cat "$tmp" > "$LOGIC_TCL"
-        echo "Codes DTMF des profils activés, avec annonce du profil et du TG (original : $LOGIC_TCL.avant-hotlink)."
+        echo "Codes DTMF des profils activés, avec annonce du profil (original : $LOGIC_TCL.avant-hotlink)."
         systemctl restart rolink.service 2>/dev/null || true
     fi
     rm -f "$tmp"

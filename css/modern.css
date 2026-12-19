@@ -1371,3 +1371,12 @@ html:not([data-theme="dark"]) #onair .hl-wk { filter: drop-shadow(0 0 4px rgba(2
 .hl-iu-st i { display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; vertical-align: .05em; }
 .st-down .hl-iu-st, .st-gpio .hl-iu-st { color: var(--bad); }
 .st-unknown .hl-iu-st { color: var(--mu); }
+
+/* Message « Profil changé — actualisation… » */
+.hl-toast {
+    position: fixed; right: 1.2rem; bottom: 3.6rem; z-index: 2000;
+    padding: .7rem 1rem; border: 1px solid var(--ln); border-left: 4px solid var(--ok);
+    background: var(--p); color: var(--tx); box-shadow: var(--shadow);
+    font-size: .9rem; animation: hl-toast-in .25s ease-out;
+}
+@keyframes hl-toast-in { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }

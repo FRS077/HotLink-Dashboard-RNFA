@@ -137,6 +137,7 @@
           log(b.querySelector('.c').textContent, 'Profil ' + b.getAttribute('data-name'), !!d.ok, String(d.msg || '').replace(/<[^>]+>/g, ''));
           if (d.ok) {
             root.querySelectorAll('.hl-prof-btn').forEach(function (x) { x.classList.toggle('cur', x === b); });
+            setTimeout(function () { location.reload(); }, 4000);   // affichage à jour (TG, liaison…)
           }
         })
         .catch(function () { log(b.querySelector('.c').textContent, 'Profil ' + b.getAttribute('data-name'), false, 'HotLink injoignable'); })
