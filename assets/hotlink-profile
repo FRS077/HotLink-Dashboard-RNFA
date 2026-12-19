@@ -5,6 +5,7 @@
 #
 #   Appelé par SVXLink (règle ajoutée dans /opt/rolink/share/events.d/local/Logic.tcl) :
 #     hotlink-profile --has 92     -> code 0 si un profil porte le code 92#
+#     hotlink-profile --info 92    -> « NOM|TG » pour l'annonce vocale (nom du profil, TG par défaut)
 #     hotlink-profile --apply 92   -> applique ce profil (en arrière-plan : RoLink redémarre)
 #   Les profils sont ceux créés dans le Dashboard : /var/www/html/profiles/NOM.json
 
@@ -29,6 +30,12 @@ find_profile() {
 case "$1" in
     --has)
         find_profile "$2" >/dev/null
+        ;;
+    --info)
+        f=$(find_profile "$2") || exit 1
+        name=$(basename "$f" .json | tr -cd 'A-Za-z0-9')
+        tg=$(grep -Eo '"defaultTg"[[:space:]]*:[[:space:]]*"?[0-9]+' "$f" | grep -Eo '[0-9]+$')
+        printf '%s|%s\n' "$name" "$tg"
         ;;
     --apply)
         f=$(find_profile "$2") || exit 1
