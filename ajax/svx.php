@@ -519,6 +519,9 @@ if (!empty($frmProfile)) {
     $profiles['dtmf'] = $code;
     $profile          = json_encode($profiles, JSON_PRETTY_PRINT);
     toggleFS(true);
+    if (!is_dir($profilesPath)) {
+        @mkdir($profilesPath, 0755, true);   // dossier absent du dépôt GitHub : créé ici
+    }
     $ok = @file_put_contents($profilesPath . $proFileName, $profile) !== false;
     if (!$ok && function_exists('hlFixPerms') && hlFixPerms()) {
         // dossier profiles/ copié en root : droits remis automatiquement, nouvel essai

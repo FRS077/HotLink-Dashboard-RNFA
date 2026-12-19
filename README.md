@@ -274,8 +274,10 @@ Tous les HotLinks se mettent à jour depuis la branche **`main`** de ce dépôt.
 `git add -A` est nécessaire pour que les fichiers supprimés le soient aussi sur les HotLinks
 (la mise à jour utilise `rsync --delete`).
 
-Fichiers propres au HotLink, jamais publiés : `profiles/` (profils, programmation SA818, mot de passe chiffré ; exclu par `profiles/.gitignore`) et `config.php`
-(non écrasé par les mises à jour).
+Fichiers propres au HotLink, jamais publiés : le dossier `profiles/` (profils avec les mots de passe des réflecteurs,
+programmation SA818, mot de passe chiffré du Dashboard) : seul `profiles/LISEZMOI.txt` est publié, le reste est exclu
+par le fichier `.gitignore` à la racine du dépôt. Le dossier est aussi recréé automatiquement s'il manque. `config.php` est publié avec les réglages par défaut mais n'est
+jamais écrasé par les mises à jour.
 
 ---
 

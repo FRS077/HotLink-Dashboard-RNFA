@@ -1,0 +1,8 @@
+# HotLink Dashboard RNFA — fichiers propres à chaque HotLink, jamais publiés sur GitHub
+# Dossier profiles : seul LISEZMOI.txt est publié (il garde le dossier dans le dépôt) ;
+# les profils (mots de passe des réflecteurs), la programmation SA818 et le mot de passe
+# du Dashboard restent sur chaque HotLink.
+profiles/*
+!profiles/LISEZMOI.txt
+.hl-commit
+.hl-version

@@ -118,7 +118,9 @@ VDATE=$(git -C "$TMP_DIR" log -1 --format=%cd --date=format:'%d/%m/%Y' 2>/dev/nu
 VSHA=$(git -C "$TMP_DIR" log -1 --format=%h 2>/dev/null)
 echo "$VNUM|$VDATE|$VSHA" > "$WEB_DIR/.hl-version"
 echo "Version installée : $VNUM du $VDATE"
-chown -R www-data "$WEB_DIR"
+# dossier des profils (absent du dépôt GitHub) : créé s'il manque
+mkdir -p "$WEB_DIR/profiles"
+chown -R www-data:www-data "$WEB_DIR"
 
 # Script de l'interrupteur « Mise à jour automatique » (Config)
 if [ -f "$TMP_DIR/assets/hotlink-autoupdate" ] && [ -d /opt/rolink/scripts ]; then

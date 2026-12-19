@@ -374,7 +374,7 @@ function svxForm()
 
     /* Profiles section */
     $profilesPath = dirname(__FILE__) . '/../profiles/';
-    $proFiles     = array_slice(scandir($profilesPath), 2);
+    $proFiles     = is_dir($profilesPath) ? array_slice(scandir($profilesPath), 2) : [];
     $skip         = array('sa818pgm.log', 'index.html');
 
     /* Configuration info sent to reflector ('tip' only) */

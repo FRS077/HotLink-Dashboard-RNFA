@@ -158,6 +158,9 @@ $last['squelch']   = $sql;
 $last['volume']    = $vol;
 $last['filter']    = $flt;
 if ($groupCmd != 'Échec connexion!') {
+    if (!is_dir(dirname($historyFile))) {
+        @mkdir(dirname($historyFile), 0755, true);   // dossier absent du dépôt GitHub : créé ici
+    }
     file_put_contents($historyFile, json_encode($last));
 }
 
