@@ -137,7 +137,7 @@ Ne coupez pas l'alimentation pendant l'opération. La page indique le résultat 
 
 ### 2. Automatiquement chaque nuit
 
-**Config** → **Mise à jour automatique** → activez l'interrupteur. Le HotLink se met à jour tous les jours à 3 h 00
+Menu **Mise à jour** → **Mise à jour automatique** → activez l'interrupteur. Le HotLink se met à jour tous les jours à 3 h 00
 (heure du HotLink). L'interrupteur gère lui-même les lignes de la crontab de root.
 
 Si l'interrupteur indique **« Non disponible sur ce HotLink »**, faites une fois l'étape 4 ci-dessous.
@@ -172,7 +172,7 @@ curl -fsSL https://raw.githubusercontent.com/FRS077/HotLink-Dashboard-RNFA/main/
 ```
 
 Cette commande met aussi le Dashboard à jour. Ensuite, le script de mise à jour se met à jour tout seul à chaque
-mise à jour. La même commande est affichée dans **Config → Mise à jour automatique**, avec un bouton *Copier*.
+mise à jour. La même commande est affichée dans **Mise à jour → Mise à jour automatique**, avec un bouton *Copier*.
 
 > Les très anciennes versions (avant octobre 2025) se mettent à jour depuis un autre dépôt :
 > utilisez aussi cette commande une fois.

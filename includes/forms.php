@@ -432,10 +432,10 @@ function svxForm()
     $svxForm = '<h4 class="mt-2 alert alert-warning fw-bold">SVXLink configuration</h4>';
     $svxForm .= '<style>#svx_wrap.svx-expert .form-text{display:none;}</style>';
     $svxForm .= '<div class="form-check form-switch mb-3">
-          <input class="form-check-input" type="checkbox" role="switch" id="svx_mode" checked onchange="' . $modeChange . '">
-          <label class="form-check-label" for="svx_mode"><strong>Mode débutant</strong> (afficher les aides) &mdash; décochez pour le <strong>mode expert</strong></label>
+          <input class="form-check-input" type="checkbox" role="switch" id="svx_mode" onchange="' . $modeChange . '">
+          <label class="form-check-label" for="svx_mode"><strong>Mode expert</strong> (aides masquées) &mdash; activez pour le <strong>mode débutant</strong> (afficher les aides)</label>
         </div>';
-    $svxForm .= '<div id="svx_wrap">';
+    $svxForm .= '<div id="svx_wrap" class="svx-expert">';
     $svxForm .= $hlInUse . $profileOption;
     $svxForm .= '<div class="separator" style="cursor:pointer;" data-bs-toggle="collapse" data-bs-target="#svx_general" aria-expanded="true" aria-controls="svx_general">Général &#9662; <small>(cliquer pour afficher / masquer)</small></div>';
     $svxForm .= '<div class="collapse show" id="svx_general">';
@@ -742,9 +742,10 @@ function svxForm()
     $svxForm .= '<script>
     (function () {
         try {
-            if (localStorage.getItem("svxMode") === "expert") {
+            // mode expert par défaut ; le mode débutant reste s’il a été choisi
+            if (localStorage.getItem("svxMode") === "debutant") {
                 var w = document.getElementById("svx_wrap"), c = document.getElementById("svx_mode");
-                if (w && c) { w.classList.add("svx-expert"); c.checked = false; }
+                if (w && c) { w.classList.remove("svx-expert"); c.checked = true; }
             }
         } catch (e) {}
     })();
@@ -1599,23 +1600,6 @@ function cfgForm()
         </div>' . PHP_EOL;
     $configData .= '</div>' . PHP_EOL;
 
-    // Mise à jour automatique du Dashboard (crontab root, via script dédié)
-    $auScript = '/opt/rolink/scripts/hotlink-autoupdate';
-    $auState  = 'missing';
-    $auTime   = '';
-    if (is_file($auScript)) {
-        $auOut = [];
-        exec('/usr/bin/sudo ' . $auScript . ' status 2>&1', $auOut);
-        $auParts = explode('|', trim((string) end($auOut)), 2);
-        $auState = in_array($auParts[0], ['on', 'off'], true) ? $auParts[0] : 'error';
-        $auTime  = isset($auParts[1]) ? $auParts[1] : '';
-    }
-    $auInfo = [
-        'on'      => 'Activée' . ($auTime ? ' — tous les jours à ' . $auTime : ''),
-        'off'     => 'Désactivée — le Dashboard ne se met à jour que depuis le menu « Mise à jour ».',
-        'missing' => 'Non disponible sur ce HotLink.',
-        'error'   => 'Impossible de lire la crontab.',
-    ];
     // Sauvegarde / restauration de la configuration (ajax/backup.php + js/hotlink-extras.js)
     $configData .= '<h4 class="m-2">Sauvegarde de la configuration</h4>
     <div class="hl-bk">
@@ -1640,51 +1624,7 @@ function cfgForm()
             <p class="hl-bk-note">Le mot de passe du Dashboard et le Wi-Fi ne sont pas inclus.</p>
         </div>
     </div>' . PHP_EOL;
-    $configData .= '<h4 class="m-2">Mise à jour automatique</h4>
-    <div class="m-3">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="autoUpdate"' . ($auState == 'on' ? ' checked' : '') . (in_array($auState, ['on', 'off'], true) ? '' : ' disabled') . '>
-            <label class="form-check-label" for="autoUpdate">Mettre à jour le Dashboard automatiquement chaque nuit</label>
-        </div>
-        <div id="autoUpdateInfo" class="form-text ms-1">' . htmlspecialchars($auInfo[$auState]) . '</div>'
-        . ($auState === 'missing' ? '
-        <div class="hl-au-install">
-            <p>Pour l’activer, installez une seule fois le nouveau script de mise à jour : sur le HotLink, en root, tapez :</p>
-            <div class="hl-au-cmd"><code id="hlAuCmd">curl -fsSL https://raw.githubusercontent.com/FRS077/HotLink-Dashboard-RNFA/main/assets/update-dash.sh | sudo bash</code>
-            <button type="button" class="btn btn-dark btn-sm" onclick="var t=document.getElementById(\'hlAuCmd\').textContent;(navigator.clipboard&&navigator.clipboard.writeText(t).then(function(){},function(){}));this.textContent=\'Copié\';">Copier</button></div>
-            <p>Cette commande met aussi le Dashboard à jour. Ensuite, tout se fait automatiquement à chaque mise à jour.</p>
-        </div>' : '') . '
-    </div>
-    <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        var box = document.getElementById("autoUpdate"), info = document.getElementById("autoUpdateInfo");
-        if (!box) return;
-        box.addEventListener("change", function () {
-            var wanted = box.checked;
-            box.disabled = true;
-            info.textContent = "Application en cours…";
-            fetch("ajax/autoupdate.php", {
-                method: "POST",
-                headers: {"Content-Type": "application/x-www-form-urlencoded"},
-                body: "action=" + (wanted ? "on" : "off"),
-                credentials: "same-origin"
-            }).then(function (r) { return r.json(); }).then(function (d) {
-                if (!d.ok) { throw new Error(d.message || "Erreur"); }
-                box.checked = (d.state === "on");
-                info.textContent = (d.state === "on")
-                    ? "Activée" + (d.time ? " — tous les jours à " + d.time : "")
-                    : "Désactivée — le Dashboard ne se met à jour que depuis le menu « Mise à jour ».";
-                info.style.color = "";
-                if (window.jQuery && jQuery.fn.showNotice) { jQuery("#sysmsg").showNotice(d.message, 3000); }
-            }).catch(function (e) {
-                box.checked = !wanted;
-                info.textContent = "Erreur : " + e.message;
-                info.style.color = "var(--bad, #c62a12)";
-            }).finally(function () { box.disabled = false; });
-        });
-    });
-    </script>
-<h4 class="m-2">Contrôle audio</h4>
+    $configData .= '<h4 class="m-2">Contrôle audio</h4>
 <div class="row m-3">
     <p class="lead">Sortie</p>
     <div class="col-sm-3">
