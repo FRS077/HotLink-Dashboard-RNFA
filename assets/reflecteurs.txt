@@ -1,0 +1,11 @@
+# HotLink Dashboard — noms des réflecteurs (tuile « Réflecteur » de la page Statut)
+# Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+#
+# Une ligne par réflecteur :   adresse | nom affiché
+# L'adresse est celle saisie dans SVXLink > « Réflecteur (IP/DNS) ».
+# Le nom du profil SVXLink créé sur le HotLink pour cette adresse passe avant cette liste.
+# Un réflecteur absent des profils et de cette liste est affiché avec son adresse.
+# Cette liste est publiée avec le Dashboard : modifiez-la sur GitHub, elle arrive sur
+# tous les HotLinks à la mise à jour suivante.
+
+rnfa.fr | RNFA

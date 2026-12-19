@@ -1,0 +1,131 @@
+#!/bin/bash
+#
+#   HotLink Dashboard — mise à jour automatique du Dashboard
+#   Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+#
+#   This program is free software; you can redistribute it and/or modify
+#   it under the terms of the GNU General Public License as published by
+#   the Free Software Foundation; either version 2 of the License, or
+#   (at your option) any later version.
+#
+#   This program is distributed in the hope that it will be useful,
+#   but WITHOUT ANY WARRANTY; without even the implied warranty of
+#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#   GNU General Public License for more details.
+#
+#   You should have received a copy of the GNU General Public License
+#   along with this program; if not, write to the Free Software
+#   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+#
+# Active / désactive les lignes de mise à jour automatique dans la
+# crontab de root. Ne touche à AUCUNE autre ligne.
+#
+# Usage : hotlink-autoupdate status|on|off
+#
+# Lignes gérées (format utilisé sur le HotLink) :
+#   59 2 * * * /bin/mount -o remount,rw / >> /var/log/remount-rw.log 2>&1
+#   0 3 * * * /bin/mount -o remount,rw / && /usr/local/bin/update-dash.sh >> /var/log/update-dash.log 2>&1
+#   10 3 * * * /bin/mount -o remount,ro / >> /var/log/remount-rw.log 2>&1
+#
+# Désactiver = préfixer ces lignes par "#HLAUTO# " (elles restent dans la
+# crontab, rien n'est perdu). Activer = retirer ce préfixe ; si les lignes
+# n'existent pas, elles sont ajoutées.
+#
+# À installer (root) : /opt/rolink/scripts/hotlink-autoupdate  (chmod 755)
+# Le dossier /opt/rolink/scripts/* est déjà autorisé en sudo pour www-data.
+
+set -u
+export LC_ALL=C
+
+TAG='#HLAUTO# '
+MATCH='update-dash\.sh|remount,r[wo] / >> /var/log/remount-rw\.log'
+BACKUP=/root/crontab-avant-hotlink.bak
+
+current() { crontab -u root -l 2>/dev/null; }
+
+state() {
+    if current | grep -Ev '^[[:space:]]*#' | grep -q 'update-dash\.sh'; then
+        local line h m
+        line=$(current | grep -Ev '^[[:space:]]*#' | grep 'update-dash\.sh' | head -1)
+        m=$(echo "$line" | awk '{print $1}')
+        h=$(echo "$line" | awk '{print $2}')
+        if [[ "$m" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]]; then
+            printf 'on|%02d:%02d\n' "$h" "$m"
+        else
+            echo 'on|'
+        fi
+    else
+        echo 'off|'
+    fi
+}
+
+# Passe / en lecture-écriture si besoin, et le remet en lecture seule après
+WAS_RO=0
+fs_rw() {
+    if findmnt -no OPTIONS / | tr ',' '\n' | grep -qx 'ro'; then
+        WAS_RO=1
+        /bin/mount -o remount,rw / || { echo 'error|Impossible de passer le système en écriture'; exit 1; }
+    fi
+}
+fs_restore() {
+    sync
+    [ "$WAS_RO" = 1 ] && /bin/mount -o remount,ro / 2>/dev/null
+}
+
+apply() {
+    local mode="$1" tmp
+    fs_rw
+    tmp=$(mktemp) || { fs_restore; echo 'error|mktemp impossible'; exit 1; }
+    current > "$tmp.orig"
+
+    if [ "$mode" = off ]; then
+        awk -v tag="$TAG" -v re="$MATCH" '
+            $0 !~ /^[[:space:]]*#/ && $0 ~ re { print tag $0; next }
+            { print }
+        ' "$tmp.orig" > "$tmp"
+    else
+        awk -v tag="$TAG" '
+            index($0, tag) == 1 { print substr($0, length(tag) + 1); next }
+            { print }
+        ' "$tmp.orig" > "$tmp"
+        if ! grep -Ev '^[[:space:]]*#' "$tmp" | grep -q 'update-dash\.sh'; then
+            {
+                echo '# HotLink : mise à jour automatique du Dashboard (géré depuis la page Config)'
+                echo '59 2 * * * /bin/mount -o remount,rw / >> /var/log/remount-rw.log 2>&1'
+                echo '0 3 * * * /bin/mount -o remount,rw / && /usr/local/bin/update-dash.sh >> /var/log/update-dash.log 2>&1'
+                echo '10 3 * * * /bin/mount -o remount,ro / >> /var/log/remount-rw.log 2>&1'
+            } >> "$tmp"
+        fi
+    fi
+
+    if cmp -s "$tmp" "$tmp.orig"; then
+        rm -f "$tmp" "$tmp.orig"
+        fs_restore
+        return 0
+    fi
+
+    cp "$tmp.orig" "$BACKUP" 2>/dev/null
+    local err
+    if ! err=$(crontab -u root "$tmp" 2>&1); then
+        fs_restore
+        rm -f "$tmp" "$tmp.orig"
+        err=$(echo "$err" | tr '\n' ' ')
+        echo "error|La crontab a été refusée : $err (une ligne invalide existe peut-être déjà dans la crontab de root)"
+        exit 1
+    fi
+    fs_restore
+    rm -f "$tmp" "$tmp.orig"
+}
+
+case "${1:-}" in
+    status) state ;;
+    on)
+        # Pas de mise à jour automatique sans le script qu'elle doit lancer
+        if [ ! -x /usr/local/bin/update-dash.sh ]; then
+            echo 'error|Le script /usr/local/bin/update-dash.sh est absent de ce HotLink : mise à jour automatique impossible'
+            exit 1
+        fi
+        apply on;  state ;;
+    off)    apply off; state ;;
+    *)      echo 'error|Usage : hotlink-autoupdate status|on|off'; exit 2 ;;
+esac

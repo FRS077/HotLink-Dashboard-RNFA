@@ -1,0 +1,33 @@
+#!/bin/sh
+#   HotLink Dashboard — remise des droits du site à www-data
+#   Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+#   Licence GPL v2 ou ultérieure.
+#
+#   Fait automatiquement l'équivalent de :
+#       mount -o remount,rw /  ;  chown -R www-data:www-data /var/www/html  ;  mount -o remount,ro /
+#   Appelé :
+#     - par le Dashboard (sudo) à l'ouverture des pages et avant chaque enregistrement ;
+#     - par la tâche /etc/cron.d/hotlink-fixperms (au démarrage puis toutes les 2 min),
+#       avec --check : rien n'est fait si les droits sont déjà bons.
+#   Le chemin est fixe : ce script ne touche à rien d'autre que /var/www/html.
+
+WEB_DIR=/var/www/html
+[ -d "$WEB_DIR" ] || exit 1
+
+# --check : on ne fait rien si tout appartient déjà à www-data (aucune écriture, aucun remontage)
+if [ "$1" = "--check" ]; then
+    [ -z "$(find "$WEB_DIR" ! -user www-data -print -quit 2>/dev/null)" ] && exit 0
+fi
+
+ro=0
+if findmnt -no OPTIONS / 2>/dev/null | grep -qw ro; then
+    ro=1
+    mount -o remount,rw / || exit 1
+fi
+
+chown -R www-data:www-data "$WEB_DIR"
+chmod -R u+rwX "$WEB_DIR"
+rc=$?
+
+[ "$ro" = 1 ] && mount -o remount,ro /
+exit $rc
