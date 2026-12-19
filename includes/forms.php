@@ -389,18 +389,38 @@ function svxForm()
     }
     $hlNext = hlProfileNextCode(array_values($hlCodes));
 
+    // Profil en service : celui qui correspond au réflecteur configuré
+    $hlActive = hlProfileActive();
+    $hlRa     = hlReflectorAddr();
+    $hlState  = hlRefState();
+    $hlAddr   = $hlRa['host'] . ($hlRa['port'] !== '' ? ':' . $hlRa['port'] : '');
+    $hlStTxt  = ['ok' => 'connecté', 'down' => 'déconnecté', 'gpio' => 'erreur GPIO', 'unknown' => 'SVXLink arrêté'][$hlState];
+    $hlInUse  = '<div class="hl-inuse st-' . $hlState . '"><span class="hl-iu-lab">Profil en service</span>';
+    if ($hlActive !== '') {
+        $hlInUse .= '<span class="hl-iu-name">' . htmlspecialchars(basename($hlActive, '.json')) . '</span>'
+            . (isset($hlCodes[$hlActive]) ? '<span class="hl-iu-code">' . htmlspecialchars($hlCodes[$hlActive]) . '#</span>' : '');
+    } else {
+        $hlInUse .= '<span class="hl-iu-none">aucun profil enregistré pour ce réflecteur</span>';
+    }
+    $hlInUse .= '<span class="hl-iu-addr">' . htmlspecialchars($hlAddr !== '' ? $hlAddr : '—') . '</span>'
+        . '<span class="hl-iu-st"><i></i>' . $hlStTxt . '</span></div>';
+    if ($hlActive === '') {
+        $hlInUse .= '<div class="form-text mb-2 hl-iu-help">Pour retrouver ce réglage plus tard, donnez-lui un nom dans « Créer un nouveau profil » puis cliquez sur <b>Sauvegarder</b>.</div>';
+    }
+
     if (!empty($proFiles)) {
         $profileOption = '<div class="input-group input-group-sm mb-3">
               <label class="input-group-text bg-info text-white" for="svx_spn" style="width: 8rem;">Choisir un profil</label>
               <select id="svx_spn" class="form-select">
-                <option value="" selected disabled>Sélectionnez un profil</option>' . PHP_EOL;
+                <option value="" disabled' . ($hlActive === '' ? ' selected' : '') . '>Sélectionnez un profil</option>' . PHP_EOL;
         foreach ($proFiles as $profile) {
             // seulement les profils (.json) : ni fichiers cachés, ni journal, ni mot de passe
             if (in_array($profile, $skip) || $profile[0] === '.' || substr($profile, -5) !== '.json') {
                 continue;
             }
 
-            $profileOption .= '<option value="' . $profile . '">' . basename($profile, '.json') . (isset($hlCodes[$profile]) ? ' — ' . $hlCodes[$profile] . '#' : '') . '</option>' . PHP_EOL;
+            $isCur          = ($profile === $hlActive);
+            $profileOption .= '<option value="' . $profile . '"' . ($isCur ? ' selected' : '') . '>' . basename($profile, '.json') . (isset($hlCodes[$profile]) ? ' — ' . $hlCodes[$profile] . '#' : '') . ($isCur ? '  ● en service' : '') . '</option>' . PHP_EOL;
         }
         $profileOption .= '</select>
         <button id="delsvxprofile" class="btn btn-outline-danger" type="button">Supprimer</button>
@@ -416,7 +436,7 @@ function svxForm()
           <label class="form-check-label" for="svx_mode"><strong>Mode débutant</strong> (afficher les aides) &mdash; décochez pour le <strong>mode expert</strong></label>
         </div>';
     $svxForm .= '<div id="svx_wrap">';
-    $svxForm .= $profileOption;
+    $svxForm .= $hlInUse . $profileOption;
     $svxForm .= '<div class="separator" style="cursor:pointer;" data-bs-toggle="collapse" data-bs-target="#svx_general" aria-expanded="true" aria-controls="svx_general">Général &#9662; <small>(cliquer pour afficher / masquer)</small></div>';
     $svxForm .= '<div class="collapse show" id="svx_general">';
     $svxForm .= '<div class="input-group input-group-sm mb-1">

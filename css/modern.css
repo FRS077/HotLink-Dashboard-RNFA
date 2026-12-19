@@ -1353,3 +1353,21 @@ html:not([data-theme="dark"]) #onair .hl-wk { filter: drop-shadow(0 0 4px rgba(2
 .hl-prof .hl-fn.cur { border-color: var(--ok); }
 .hl-prof .hl-fn.cur .l::after { content: ' · actif'; color: var(--ok); }
 .hl-dt-hint a { color: var(--a); }
+
+/* Page SVXLink : profil en service */
+.hl-inuse {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem;
+    margin: 0 0 .8rem; padding: .6rem .9rem;
+    border: 1px solid var(--ln); border-left: 4px solid var(--ok); background: var(--row);
+}
+.hl-inuse.st-down, .hl-inuse.st-gpio { border-left-color: var(--bad); }
+.hl-inuse.st-unknown { border-left-color: var(--dim); }
+.hl-iu-lab { font-size: .68rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--mu); }
+.hl-iu-name { font-family: var(--mono); font-size: 1.2rem; letter-spacing: 1.5px; color: var(--val); text-shadow: var(--glow); }
+.hl-iu-code { font-family: var(--mono); font-size: .8rem; padding: .05rem .45rem; background: var(--lcd); color: var(--lcd-tx); text-shadow: var(--lcd-glow); }
+.hl-iu-none { color: var(--mu); font-style: italic; }
+.hl-iu-addr { font-family: var(--mono); color: var(--mu); }
+.hl-iu-st { margin-left: auto; font-size: .8rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ok); }
+.hl-iu-st i { display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; vertical-align: .05em; }
+.st-down .hl-iu-st, .st-gpio .hl-iu-st { color: var(--bad); }
+.st-unknown .hl-iu-st { color: var(--mu); }

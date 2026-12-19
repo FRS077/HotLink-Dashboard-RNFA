@@ -183,6 +183,32 @@ if (!function_exists('hlReflectorAddr')) {
     }
 }
 
+/* État de la liaison au réflecteur d'après la fin du journal : 'ok', 'down', 'gpio' ou 'unknown' */
+if (!function_exists('hlRefState')) {
+    function hlRefState()
+    {
+        $log = '/tmp/svxlink.log';
+        if (!function_exists('hlSvxRunning') || !hlSvxRunning() || !is_readable($log)) {
+            return 'unknown';
+        }
+        $fh = @fopen($log, 'rb');
+        if (!$fh) {
+            return 'unknown';
+        }
+        $size = filesize($log);
+        if ($size > 262144) {
+            fseek($fh, -262144, SEEK_END);
+        }
+        $txt = (string) stream_get_contents($fh);
+        fclose($fh);
+        if (!preg_match_all('/(Could not open GPIO|Disconnected|Connection established)/', $txt, $m)) {
+            return 'unknown';
+        }
+        $last = end($m[1]);
+        return ($last === 'Connection established') ? 'ok' : (($last === 'Disconnected') ? 'down' : 'gpio');
+    }
+}
+
 /* Return version & date */
 function version()
 {

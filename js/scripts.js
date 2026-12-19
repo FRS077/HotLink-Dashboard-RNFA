@@ -699,7 +699,8 @@ $(document).ready(function () {
   });
   // SVXLink delete profile
   $('#delsvxprofile').click(function () {
-    if (confirm("Are you sure you want to delete this profile?")) {
+    if (!$('#svx_spn').val()) { return; }
+    if (confirm('Supprimer le profil « ' + $('#svx_spn option:selected').text().split(' — ')[0] + ' » ?')) {
       $.ajax({
         type: 'POST',
         url: 'ajax/svx.php',

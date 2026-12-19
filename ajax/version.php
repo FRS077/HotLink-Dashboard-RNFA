@@ -127,8 +127,10 @@ function hlRemote($force)
             $cmp  = hlFetch(HL_REPO_CMP . $base . '...main', $hd);
             $cmpj = $cmp ? json_decode($cmp, true) : null;
             if (is_array($cmpj) && isset($cmpj['ahead_by'])) {
-                $n          = (int) $cmpj['ahead_by'];
-                $r['label'] = $r['version'] . ($n > 0 ? '.' . $n : '');
+                // même règle que update-dash.sh : 2.0 + n => 2.0.n ; 2.0.4 + n => 2.0.(4+n)
+                $v          = explode('.', $r['version']);
+                $p          = (isset($v[2]) ? (int) $v[2] : 0) + (int) $cmpj['ahead_by'];
+                $r['label'] = $v[0] . '.' . $v[1] . ($p > 0 ? '.' . $p : '');
             }
         }
     }

@@ -112,8 +112,12 @@ case "$VBASE" in [0-9]*.[0-9]*) ;; *) VBASE="2.0" ;; esac
 VREF=$(git -C "$TMP_DIR" log -1 --format=%H -- version 2>/dev/null)
 VN=0
 [ -n "$VREF" ] && VN=$(git -C "$TMP_DIR" rev-list --count "$VREF..HEAD" 2>/dev/null || echo 0)
-VNUM="$VBASE"
-[ "${VN:-0}" -gt 0 ] 2>/dev/null && VNUM="$VBASE.$VN"
+# "version" peut contenir 2.0 (=> 2.0, 2.0.1…) ou 2.0.4 (=> 2.0.4, 2.0.5…) : le 3e nombre est le point de départ
+VMM=$(echo "$VBASE" | cut -d. -f1-2)
+VZ=$(echo "$VBASE" | cut -d. -f3 | tr -cd '0-9')
+VP=$(( ${VZ:-0} + ${VN:-0} ))
+VNUM="$VMM"
+[ "$VP" -gt 0 ] && VNUM="$VMM.$VP"
 VDATE=$(git -C "$TMP_DIR" log -1 --format=%cd --date=format:'%d/%m/%Y' 2>/dev/null)
 VSHA=$(git -C "$TMP_DIR" log -1 --format=%h 2>/dev/null)
 echo "$VNUM|$VDATE|$VSHA" > "$WEB_DIR/.hl-version"
