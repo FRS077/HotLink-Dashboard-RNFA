@@ -212,7 +212,7 @@ if (!function_exists('hlProfilesDir')) {
             $rep['/(AUTH_KEY=)"\S+"/'] = '${1}"' . $clean($p['key'], '/["\s\\\\$`]/') . '"';
         }
         if (!empty($p['beacon'])) {
-            $rep['/(CALLSIGN=)\w\S+/'] = '${1}' . $clean($p['beacon'], '/[^\w\-]/');
+            $rep['/(\[SimplexLogic\][^\[]*?\nCALLSIGN=)\w\S+/'] = '${1}' . $clean($p['beacon'], '/[^\w\-]/');   // balise seulement (pas l'APRS)
         }
         $num = ['defaultTg' => 'DEFAULT_TG', 'connectionStatus' => 'ANNOUNCE_CONNECTION_STATUS', 'bitrate' => 'OPUS_ENC_BITRATE',
                 'shortIdent' => 'SHORT_IDENT_INTERVAL', 'longIdent' => 'LONG_IDENT_INTERVAL', 'rogerBeep' => 'RGR_SOUND_ALWAYS'];

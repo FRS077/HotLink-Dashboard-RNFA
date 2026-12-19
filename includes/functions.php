@@ -152,6 +152,27 @@ if (!function_exists('hlDashVersion')) {
 }
 
 /*
+ * Liste des réflecteurs de rolink.conf telle qu'affichée dans le champ « Réflecteur » :
+ * ligne HOSTS= non commentée (sans les « :port »), sinon HOST=. Ex. "f62dmr.fr" ou "a.fr,b.fr".
+ */
+if (!function_exists('hlCfgReflectorList')) {
+    function hlCfgReflectorList($txt)
+    {
+        if (preg_match('/^[ \t]*HOSTS[ \t]*=[ \t]*(\S+)/m', (string) $txt, $m)) {
+            $list = [];
+            foreach (explode(',', $m[1]) as $h) {
+                $h = preg_replace('/:\d+$/', '', trim($h));
+                if ($h !== '') {
+                    $list[] = $h;
+                }
+            }
+            return implode(',', $list);
+        }
+        return preg_match('/^[ \t]*HOST[ \t]*=[ \t]*(\S+)/m', (string) $txt, $m) ? $m[1] : '';
+    }
+}
+
+/*
  * Réflecteur utilisé par SVXLink, lu dans rolink.conf (lignes non commentées) :
  * HOSTS= (SVXLink récent) avant HOST= ; « adresse:port » accepté ; port sinon dans HOST_PORT= ou PORT=.
  * Renvoie ['host' => 'rnfa.fr', 'port' => '5300'] (valeurs vides si inconnues).

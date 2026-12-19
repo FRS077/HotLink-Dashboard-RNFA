@@ -200,7 +200,7 @@ preg_match('/(#?)(PROXY_PORT=)(\d+)/', $oldElCfg, $elProxyPort);
 preg_match('/(#?)(PROXY_PASSWORD=)(\S+)/', $oldElCfg, $elProxyPassword);
 
 // Safe category values
-$reflectorValue    = (isset($varReflector[2])) ? $varReflector[2] : '';
+$reflectorValue    = hlCfgReflectorList($oldCfg);   // HOSTS= ou HOST= (comme le champ du formulaire)
 $portValue         = (isset($varPort[2])) ? $varPort[2] : '';
 $callSignValue     = (isset($varCallSign[2])) ? $varCallSign[2] : '';
 $authKeyValue      = (isset($varAuthKey[2])) ? $varAuthKey[2] : '';
@@ -286,7 +286,7 @@ if (!isset($reconnectSValue)) {
 }
 
 /* Process new values */
-$oldVar[0] = '/(CALLSIGN=)(\w\S+)/';
+$oldVar[0] = '/(\[SimplexLogic\][^\[]*?\nCALLSIGN=)(\w\S+)/';   // indicatif balise seulement (pas l'APRS de [LocationInfo])
 $newVar[0] = '${1}' . $frmBeacon;
 if ($beaconValue != $frmBeacon) {
     ++$changes;
@@ -404,8 +404,9 @@ if ($txTimeOutValue != $frmTxTimeOut) {
     ++$changes;
 }
 
-$oldVar[16] = '/(HOSTS=)(\S+)/';
-$newVar[16] = '${1}' . $frmReflector . ':' . $frmPort;
+$oldVar[16] = '/^(HOSTS=)(\S+)/m';
+// garder la forme d'origine : « hote:port » seulement si la ligne HOSTS= avait déjà un port
+$newVar[16] = '${1}' . $frmReflector . ((strpos($refHostsValue, ':') !== false) ? ':' . $frmPort : '');
 
 $oldVar[17] = '/(HOST_PORT=)(\d+)/';
 $newVar[17] = '${1}' . $frmPort;
@@ -435,7 +436,7 @@ if ($masterGainValue != (float) $frmMasterGain) {
     ++$changes;
 }
 
-$oldVar[22] = '/(LIMITER_THRESH=)(-?\d+)/';
+$oldVar[22] = '/(\[RxLocal\][^\[]*?\nLIMITER_THRESH=)(-?\d+)/';   // réception seulement (pas [TxLocal])
 $newVar[22] = '${1}' . $frmLimiter;
 if ($limiterValue != (float) $frmLimiter) {
     ++$changes;

@@ -46,6 +46,10 @@ Création de **FRS077 Romuald** pour les hotspots HotLink du groupe RNFA.
 - **Profils SVXLink avec code DTMF** : chaque profil reçoit un code `9…#` (automatique ou choisi à la création ;
   93, 939, 97 et 98 sont réservés). Cliquer sur le profil dans la page DTMF fait passer le HotLink sur
   ce réflecteur.
+- **Position** (menu 07) : interrupteur `LOCATION_INFO` (envoi de la position du HotLink au réseau APRS
+  et à la carte EchoLink) et réglage de la section `[LocationInfo]` de `rolink.conf`, avec explications en
+  mode débutant et convertisseur de coordonnées GPS. Seules ces lignes sont modifiées
+  (copie de sécurité au premier enregistrement : `rolink.conf.avant-position`).
 - **Sons HotLink** : à la connexion au réflecteur et à la perte du réseau, le HotLink joue
   `connexion.wav` et `perte-reseau.wav`, s'ils ont été placés dans
   `/opt/rolink/share/sounds/fr_FR/Core/`. Seules les lignes de notes de `ReflectorLogic.tcl`

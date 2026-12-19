@@ -23,7 +23,7 @@
  * Index page
  */
 
-$pages = array("wifi", "svx", "dtm", "sa", "log", "nod", "aprs", "tty", "cfg", "aid", "upd");
+$pages = array("wifi", "svx", "dtm", "sa", "log", "nod", "aprs", "loc", "tty", "cfg", "aid", "upd");
 $page  = (null !== filter_input(INPUT_GET, 'p', FILTER_SANITIZE_SPECIAL_CHARS)) ? $_GET['p'] : '';
 
 // Common functions
@@ -79,6 +79,10 @@ switch ($page) {
         $htmlOutput    = aprsForm();
         $extraResource = '<link href="https://cdn.jsdelivr.net/npm/ol@v8.1.0/ol.css" rel="stylesheet">
         <script src="https://cdn.jsdelivr.net/npm/ol@v8.1.0/dist/ol.js"></script>';
+        break;
+    case "loc":
+        include_once __DIR__ . '/includes/location-page.php';
+        $htmlOutput = locationPageForm();
         break;
     case "log":
         $htmlOutput = logsForm();
@@ -251,10 +255,11 @@ switch ($page) {
                     <a class="<?php echo ($page == 'dtm') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=dtm"><span class="mi">04</span>DTMF</a>
                     <a class="<?php echo ($page == 'sa') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=sa"><span class="mi">05</span>SA818 / SA868</a>
                     <a class="<?php echo ($page == 'aprs') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=aprs"><span class="mi">06</span>APRS</a>
-                    <a class="<?php echo ($page == 'log') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=log"><span class="mi">07</span>Journaux</a>
-                    <a class="<?php echo ($page == 'tty') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=tty"><span class="mi">08</span>Terminal</a>
-                    <a class="<?php echo ($page == 'cfg') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=cfg"><span class="mi">09</span>Config</a>
-                    <a class="<?php echo ($page == 'nod') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=nod"><span class="mi">10</span>Infos du node</a>
+                    <a class="<?php echo ($page == 'loc') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=loc"><span class="mi">07</span>Position</a>
+                    <a class="<?php echo ($page == 'log') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=log"><span class="mi">08</span>Journaux</a>
+                    <a class="<?php echo ($page == 'tty') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=tty"><span class="mi">09</span>Terminal</a>
+                    <a class="<?php echo ($page == 'cfg') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=cfg"><span class="mi">10</span>Config</a>
+                    <a class="<?php echo ($page == 'nod') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3" href="./?p=nod"><span class="mi">11</span>Infos du node</a>
                     <a class="<?php echo ($page == 'upd') ? 'active' : ''; ?> list-group-item list-group-item-action list-group-item-light p-3 menu-update" href="./?p=upd"><span class="mi">↻</span>Mise à jour</a>
                     <a class="list-group-item list-group-item-action list-group-item-light p-3" href="station.php"><span class="mi">▣</span>Écran de station</a>
                     <div class="menu-sep"></div>
@@ -285,10 +290,11 @@ switch ($page) {
                                 <li class="nav-item"><a class="<?php echo ($page == 'dtm') ? 'active p-2' : ''; ?> nav-link" href="./?p=dtm"><span class="mi">04</span>DTMF</a></li>
                                 <li class="nav-item"><a class="<?php echo ($page == 'sa') ? 'active p-2' : ''; ?> nav-link" href="./?p=sa"><span class="mi">05</span>SA818 / SA868</a></li>
                                 <li class="nav-item"><a class="<?php echo ($page == 'aprs') ? 'active p-2' : ''; ?> nav-link" href="./?p=aprs"><span class="mi">06</span>APRS</a></li> 
-                                <li class="nav-item"><a class="<?php echo ($page == 'log') ? 'active p-2' : ''; ?> nav-link" href="./?p=log"><span class="mi">07</span>Journaux</a></li>
-                                <li class="nav-item"><a class="<?php echo ($page == 'tty') ? 'active p-2' : ''; ?> nav-link" href="./?p=tty"><span class="mi">08</span>Terminal</a></li>
-                                <li class="nav-item"><a class="<?php echo ($page == 'cfg') ? 'active p-2' : ''; ?> nav-link" href="./?p=cfg"><span class="mi">09</span>Config</a></li>
-                                <li class="nav-item"><a class="<?php echo ($page == 'nod') ? 'active p-2' : ''; ?> nav-link" href="./?p=nod"><span class="mi">10</span>Infos du node</a></li>
+                                <li class="nav-item"><a class="<?php echo ($page == 'loc') ? 'active p-2' : ''; ?> nav-link" href="./?p=loc"><span class="mi">07</span>Position</a></li>
+                                <li class="nav-item"><a class="<?php echo ($page == 'log') ? 'active p-2' : ''; ?> nav-link" href="./?p=log"><span class="mi">08</span>Journaux</a></li>
+                                <li class="nav-item"><a class="<?php echo ($page == 'tty') ? 'active p-2' : ''; ?> nav-link" href="./?p=tty"><span class="mi">09</span>Terminal</a></li>
+                                <li class="nav-item"><a class="<?php echo ($page == 'cfg') ? 'active p-2' : ''; ?> nav-link" href="./?p=cfg"><span class="mi">10</span>Config</a></li>
+                                <li class="nav-item"><a class="<?php echo ($page == 'nod') ? 'active p-2' : ''; ?> nav-link" href="./?p=nod"><span class="mi">11</span>Infos du node</a></li>
                                 <li class="nav-item"><a class="<?php echo ($page == 'upd') ? 'active p-2' : ''; ?> nav-link nav-update" href="./?p=upd"><span class="mi">↻</span>Mise à jour</a></li>
                                 <li class="nav-item"><a class="nav-link p-2" href="station.php"><span class="mi">▣</span>Écran de station</a></li>
                                 <li class="nav-item"><a class="nav-link p-2" href="https://rnfa.fr/" target="_blank"><span class="mi">↗</span>Dashboard du RNFA</a></li>

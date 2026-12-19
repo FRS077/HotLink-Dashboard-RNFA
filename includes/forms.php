@@ -297,8 +297,9 @@ function svxForm()
     /* Get current variables */
     $cfgFileData = file_get_contents($cfgFile);
     /* Host / Reflector */
-    preg_match('/(HOST=)(\S+)/', $cfgFileData, $varReflector);
-    $reflectorValue = (isset($varReflector[2])) ? 'value=' . $varReflector[2] : '';
+    // HOSTS= (SVXLink récent) ou HOST= : le champ ne doit jamais rester vide si un réflecteur est configuré
+    $hlRefList      = hlCfgReflectorList($cfgFileData);
+    $reflectorValue = ($hlRefList !== '') ? 'value="' . htmlspecialchars($hlRefList) . '"' : '';
     /* Port */
     preg_match('/(PORT=)(\d+)/', $cfgFileData, $varPort);
     $portValue = (isset($varPort[2])) ? 'value=' . $varPort[2] : '';
