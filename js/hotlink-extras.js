@@ -247,7 +247,7 @@
   if (updLinks.length || updBox) {
     var cached = null;
     try { cached = JSON.parse(sessionStorage.getItem('hl-ver') || 'null'); } catch (e) {}
-    if (cached && !updBox && Date.now() - cached.at < 30 * 60 * 1000) {
+    if (cached && !updBox && Date.now() - cached.at < 5 * 60 * 1000) {
       showVersion(cached.v);
     } else {
       fetch('ajax/version.php' + (updBox ? '?refresh=1' : ''), { credentials: 'same-origin', cache: 'no-store' })

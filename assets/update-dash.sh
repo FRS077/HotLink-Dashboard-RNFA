@@ -159,10 +159,10 @@ if ! grep -rqs 'NOPASSWD:/usr/local/bin/hotlink-fixperms' /etc/sudoers /etc/sudo
     rm -f "$tmp"
 fi
 
-# Fichiers SVXLink de RoLink (local/Logic.tcl, local/ReflectorLogic.tcl) : le Dashboard n'y touche plus.
+# Fichiers SVXLink de RoLink : le Dashboard n'y touche plus, sauf les 2 sons ci-dessous.
 # Si une ancienne version du Dashboard les avait modifiés, on remet les originaux sauvegardés.
 for TCL in /opt/rolink/share/events.d/local/Logic.tcl /opt/rolink/share/events.d/local/ReflectorLogic.tcl; do
-    if [ -f "$TCL" ] && grep -q 'HOTLINK-' "$TCL" && [ -f "$TCL.avant-hotlink" ]; then
+    if [ -f "$TCL" ] && grep -qE 'HOTLINK-(PROFILS|FIX-REFLECTEUR|MELODIES)' "$TCL" && [ -f "$TCL.avant-hotlink" ]; then
         cp "$TCL.avant-hotlink" "$TCL"
         echo "Fichier d'origine RoLink remis : $TCL"
         HL_RESTART=1
@@ -170,6 +170,36 @@ for TCL in /opt/rolink/share/events.d/local/Logic.tcl /opt/rolink/share/events.d
 done
 # Anciennes surveillances / scripts SVXLink du Dashboard : retirés
 rm -f /etc/cron.d/hotlink-netwatch /usr/local/bin/hotlink-netwatch /usr/local/bin/hotlink-profile /tmp/hotlink-net.state
+
+# Sons HotLink (connexion / perte de réseau) : si connexion.wav et perte-reseau.wav sont présents
+# dans fr_FR/Core (mis à la main), ils sont joués à la place des notes RoLink.
+# Seules les lignes "playTone" de proc connected / disconnected sont touchées ;
+# si les WAV manquent, les notes d'origine jouent. Sauvegarde : ReflectorLogic.tcl.avant-sons
+SONS_DIR=/opt/rolink/share/sounds/fr_FR/Core
+REFL_TCL=/opt/rolink/share/events.d/local/ReflectorLogic.tcl
+if [ -f "$REFL_TCL" ] && [ -f "$SONS_DIR/connexion.wav" ] && [ -f "$SONS_DIR/perte-reseau.wav" ] && ! grep -q 'HOTLINK-SONS' "$REFL_TCL"; then
+    [ -f "$REFL_TCL.avant-sons" ] || cp "$REFL_TCL" "$REFL_TCL.avant-sons"
+    awk -v D="$SONS_DIR" '
+      /^proc connected \{\} \{/    { p="connexion" }
+      /^proc disconnected \{\} \{/ { p="perte-reseau" }
+      /^\}/ { p="" }
+      p!="" && /^[ \t]*playTone / {
+          match($0,/^[ \t]*/); ind=substr($0,1,RLENGTH); cmd=substr($0,RLENGTH+1)
+          w=D "/" p ".wav"
+          if (!(p in done)) { print ind "if {[file exists " w "]} { playFile " w " } ;# HOTLINK-SONS"; done[p]=1 }
+          print ind "if {![file exists " w "]} { " cmd " } ;# HOTLINK-SONS"
+          next
+      }
+      { print }' "$REFL_TCL" > /tmp/ReflectorLogic.tcl.new
+    if [ "$(grep -c 'playFile' /tmp/ReflectorLogic.tcl.new)" -ge 2 ]; then
+        cp /tmp/ReflectorLogic.tcl.new "$REFL_TCL"
+        echo "Sons HotLink installés (connexion / perte de réseau)."
+        HL_RESTART=1
+    else
+        echo "Sons HotLink : fichier RoLink inattendu, rien modifié."
+    fi
+    rm -f /tmp/ReflectorLogic.tcl.new
+fi
 [ "${HL_RESTART:-0}" = 1 ] && { systemctl restart rolink.service 2>/dev/null || true; }
 
 # Droits sudo du Dashboard (première installation) : repris de setup.sh, vérifiés par visudo

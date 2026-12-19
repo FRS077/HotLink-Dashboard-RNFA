@@ -5,7 +5,7 @@
  *
  *   GET [refresh=1] -> JSON {ok, update, local:{sha, version}, remote:{sha, date, msg, version}}
  *   - local.sha : commit installé, noté par update-dash.sh dans .hl-commit
- *   - remote    : dernier commit de main (git ls-remote ; date via l'API GitHub), cache 1 h
+ *   - remote    : dernier commit de main (git ls-remote ; date via l'API GitHub), vérifié toutes les 5 min
  *   Sans .hl-commit (ancien script de mise à jour), on compare le fichier "version".
  *
  *   This program is free software; you can redistribute it and/or modify
@@ -87,14 +87,17 @@ function hlFetch($url, $headers = [])
 function hlRemote($force)
 {
     $c = @json_decode((string) @file_get_contents(HL_CACHE), true);
-    if (!$force && is_array($c) && isset($c['t'])) {
-        $ttl = !empty($c['ok']) ? 3600 : 600;   // 1 h si réussi, 10 min après un échec
+    if (!is_array($c)) {
+        $c = null;
+    }
+    if (!$force && $c && isset($c['t'])) {
+        $ttl = !empty($c['ok']) ? 300 : 120;   // vérification toutes les 5 min (2 min après un échec)
         if (time() - $c['t'] < $ttl) {
             return $c;
         }
     }
-    $r = ['ok' => false, 'sha' => '', 'date' => '', 'msg' => '', 'version' => '', 't' => time()];
-    // 1. dernier commit de main avec git (même chemin que la mise à jour, sans limite d'appels)
+    $r = ['ok' => false, 'sha' => '', 'date' => '', 'msg' => '', 'version' => '', 'label' => '', 't' => time()];
+    // 1. dernier commit de main avec git : très léger, sans limite d'appels
     if (is_executable('/usr/bin/git')) {
         exec('timeout 10 /usr/bin/git ls-remote ' . escapeshellarg(HL_REPO_GIT) . ' refs/heads/main 2>/dev/null', $ls, $rc);
         if ($rc === 0 && !empty($ls[0]) && preg_match('/^([0-9a-f]{40})\s/', $ls[0], $m)) {
@@ -102,8 +105,15 @@ function hlRemote($force)
             $r['sha'] = $m[1];
         }
     }
+    // rien n'a changé sur GitHub : on garde les détails déjà connus
+    if ($r['sha'] !== '' && $c && ($c['sha'] ?? '') === $r['sha'] && !empty($c['label'])) {
+        $c['t'] = time();
+        @file_put_contents(HL_CACHE, json_encode($c));
+        return $c;
+    }
     // 2. date et message du commit (API GitHub, facultatif)
-    $api = hlFetch(HL_REPO_API, ['User-Agent: HotLink-Dashboard', 'Accept: application/vnd.github+json']);
+    $api = hlFetch($r['sha'] !== '' ? str_replace('/commits/main', '/commits/' . $r['sha'], HL_REPO_API) : HL_REPO_API,
+                   ['User-Agent: HotLink-Dashboard', 'Accept: application/vnd.github+json']);
     $j   = $api ? json_decode($api, true) : null;
     if (is_array($j) && !empty($j['sha']) && ($r['sha'] === '' || $r['sha'] === $j['sha'])) {
         $r['ok']   = true;
@@ -111,20 +121,20 @@ function hlRemote($force)
         $r['date'] = (string) ($j['commit']['committer']['date'] ?? '');
         $r['msg']  = (string) strtok((string) ($j['commit']['message'] ?? ''), "\n");
     }
-    $v = hlFetch(HL_REPO_VER);
+    $ref = ($r['sha'] !== '') ? $r['sha'] : 'main';   // lien exact du commit : jamais d'ancienne copie
+    $v = hlFetch(str_replace('/main/version', '/' . $ref . '/version', HL_REPO_VER));
     if ($v !== null) {
         $r['ok']      = true;
         $r['version'] = trim($v);
     }
     // numéro complet (2.0.3) : publications depuis la dernière modification du fichier "version"
-    $r['label'] = '';
     if (preg_match('/^\d+(\.\d+)+$/', $r['version'])) {
         $hd   = ['User-Agent: HotLink-Dashboard', 'Accept: application/vnd.github+json'];
-        $vc   = hlFetch(HL_REPO_VER_COMMITS, $hd);
+        $vc   = hlFetch(str_replace('sha=main', 'sha=' . $ref, HL_REPO_VER_COMMITS), $hd);
         $vcj  = $vc ? json_decode($vc, true) : null;
         $base = (is_array($vcj) && !empty($vcj[0]['sha'])) ? $vcj[0]['sha'] : '';
         if (preg_match('/^[0-9a-f]{40}$/', $base)) {
-            $cmp  = hlFetch(HL_REPO_CMP . $base . '...main', $hd);
+            $cmp  = hlFetch(HL_REPO_CMP . $base . '...' . $ref, $hd);
             $cmpj = $cmp ? json_decode($cmp, true) : null;
             if (is_array($cmpj) && isset($cmpj['ahead_by'])) {
                 // même règle que update-dash.sh : 2.0 + n => 2.0.n ; 2.0.4 + n => 2.0.(4+n)
