@@ -47,7 +47,6 @@ if (!function_exists('hlConfigDefaults')) {
             'cfgFreeSpace'   => 'true',
             'cfgTempOffset'  => 'true',
             'cfgAutoConnect' => 'true',
-            'cfgNetAlert'    => 'true',
         );
     }
 

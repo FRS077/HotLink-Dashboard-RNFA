@@ -1518,7 +1518,6 @@ function cfgForm()
         'cfgDetectSa'   => 'Détection du SA818',
         'cfgFreeSpace'  => 'Espace libre',
         'cfgTempOffset' => 'Température du processeur',
-        'cfgNetAlert'   => 'Mélodie si perte d’Internet',
     );
 
     // Get mixer's current values
