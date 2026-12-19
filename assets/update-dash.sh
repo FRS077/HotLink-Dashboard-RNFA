@@ -178,20 +178,27 @@ fi
 
 LOGIC_TCL=/opt/rolink/share/events.d/local/Logic.tcl
 # Règle ajoutée au début de dtmf_cmd_received
-# (version 5 : profils par code DTMF + mélodie de perte / retour d'Internet jouée pour hotlink-netwatch)
-HL_TCL_BLOCK='  # HOTLINK-PROFILS v5 : profils par code DTMF et mélodie Internet (HotLink Dashboard RNFA, FRS077)
+# (version 6 : profils par code DTMF + mélodie de perte / retour d'Internet jouée pour hotlink-netwatch)
+# playTone fréquence(Hz) volume durée(ms)
+HL_TCL_BLOCK='  # HOTLINK-PROFILS v6 : profils par code DTMF et mélodie Internet (HotLink Dashboard RNFA, FRS077)
   if {$cmd == "99990"} {
+    playSilence 300
+    playTone 784 300 180
+    playTone 659 300 180
+    playTone 523 300 180
+    playSilence 80
+    playTone 392 300 450
     playSilence 200
-    playTone 880 200 50
-    playTone 659 200 50
-    playTone 440 200 50
     return 1
   }
   if {$cmd == "99991"} {
+    playSilence 300
+    playTone 523 300 130
+    playTone 659 300 130
+    playTone 784 300 130
+    playSilence 60
+    playTone 1047 300 350
     playSilence 200
-    playTone 440 200 50
-    playTone 659 200 50
-    playTone 880 200 50
     return 1
   }
   if {[file executable /usr/local/bin/hotlink-profile] && ![catch {exec /usr/local/bin/hotlink-profile --info $cmd} hlInfo]} {
@@ -207,7 +214,7 @@ HL_TCL_BLOCK='  # HOTLINK-PROFILS v5 : profils par code DTMF et mélodie Interne
     return 1
   }
   # HOTLINK-PROFILS fin'
-if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS v5' "$LOGIC_TCL" \
+if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS v6' "$LOGIC_TCL" \
    && grep -q '^proc dtmf_cmd_received {cmd} {' "$LOGIC_TCL"; then
     [ -f "$LOGIC_TCL.avant-hotlink" ] || cp -p "$LOGIC_TCL" "$LOGIC_TCL.avant-hotlink"
     tmp=$(mktemp)
@@ -220,7 +227,7 @@ if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HO
         { print }
         /^proc dtmf_cmd_received \{cmd\} \{/ && !done { print ENVIRON["HL_TCL_BLOCK"]; done = 1 }
     ' "$LOGIC_TCL" > "$tmp"
-    if [ "$(grep -c 'HOTLINK-PROFILS' "$tmp")" = 2 ] && grep -q 'HOTLINK-PROFILS v5' "$tmp"; then
+    if [ "$(grep -c 'HOTLINK-PROFILS' "$tmp")" = 2 ] && grep -q 'HOTLINK-PROFILS v6' "$tmp"; then
         cat "$tmp" > "$LOGIC_TCL"
         echo "Codes DTMF des profils et mélodie Internet activés (original : $LOGIC_TCL.avant-hotlink)."
         systemctl restart rolink.service 2>/dev/null || true

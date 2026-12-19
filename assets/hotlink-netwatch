@@ -4,9 +4,8 @@
 #   Licence GPL v2 ou ultérieure.
 #
 #   Lancé chaque minute par /etc/cron.d/hotlink-netwatch.
-#   - Internet perdu (2 essais ratés de suite, ~2 min) : mélodie 880 -> 659 -> 440 Hz
-#   - Internet revenu                                  : mélodie 440 -> 659 -> 880 Hz
-#   Mêmes notes que la mélodie d'origine de RoLink (local/ReflectorLogic.tcl).
+#   - Internet perdu (2 essais ratés de suite, ~2 min) : mélodie descendante sol-mi-do-sol
+#   - Internet revenu                                  : mélodie montante do-mi-sol-do
 #   Les notes sont jouées par SVXLink : la règle HOTLINK-PROFILS de local/Logic.tcl
 #   reconnaît les commandes internes 99990 (perdu) et 99991 (revenu).
 #   Interrupteur : Config > « Mélodie si perte d'Internet » (cfgNetAlert dans config.php).
