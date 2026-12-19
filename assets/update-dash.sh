@@ -235,6 +235,31 @@ if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HO
     rm -f "$tmp"
 fi
 
+# Mélodie RoLink de perte de liaison : la règle « disconnected » de local/ReflectorLogic.tcl plante
+# (« can't read prev_announce_connection_time ») si le HotLink n'a pas encore été connecté depuis
+# son démarrage. On crée les deux variables manquantes avant leur lecture : rien d'autre ne change.
+REFL_TCL=/opt/rolink/share/events.d/local/ReflectorLogic.tcl
+if [ -f "$REFL_TCL" ] && ! grep -q 'HOTLINK-FIX-REFLECTEUR' "$REFL_TCL" \
+   && grep -q '^proc disconnected {} {' "$REFL_TCL" && grep -q 'prev_announce_connection_time' "$REFL_TCL"; then
+    [ -f "$REFL_TCL.avant-hotlink" ] || cp -p "$REFL_TCL" "$REFL_TCL.avant-hotlink"
+    tmp=$(mktemp)
+    awk '
+        { print }
+        /^proc disconnected \{\} \{/ && !done {
+            print "  # HOTLINK-FIX-REFLECTEUR : variables créées si la liaison n'\''a pas encore été établie"
+            print "  if {![info exists ::ReflectorLogic::prev_announce_connection_time]} { set ::ReflectorLogic::prev_announce_connection_time 0 }"
+            print "  if {![info exists ::ReflectorLogic::announce_connection_status]} { set ::ReflectorLogic::announce_connection_status 1 }"
+            done = 1
+        }
+    ' "$REFL_TCL" > "$tmp"
+    if [ "$(grep -c 'HOTLINK-FIX-REFLECTEUR' "$tmp")" = 1 ]; then
+        cat "$tmp" > "$REFL_TCL"
+        echo "Mélodie de perte de liaison au réflecteur réparée (original : $REFL_TCL.avant-hotlink)."
+        systemctl restart rolink.service 2>/dev/null || true
+    fi
+    rm -f "$tmp"
+fi
+
 # Droits sudo du Dashboard (première installation) : repris de setup.sh, vérifiés par visudo
 if [ ! -f /etc/sudoers.d/69_rolink ] && [ -f "$TMP_DIR/setup.sh" ]; then
     tmp=$(mktemp)
