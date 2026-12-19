@@ -689,7 +689,7 @@ $(document).ready(function () {
     var next = $('#hlPdcHelp').data('next');
     $('#hlPdcHelp').html(perso
       ? 'Tapez les chiffres après le <b>9</b> (1 à 3 chiffres) : par ex. <b>2</b> donne le code <b>92#</b>. Réservés : 93, 939, 97, 98.'
-      : 'Automatique : ce profil recevra le code <b>' + next + '#</b> (un profil existant garde le sien). Depuis la radio, tapez le code pour passer sur ce profil.');
+      : 'Automatique : ce profil recevra le code <b>' + next + '#</b> (un profil existant garde le sien).');
     if (perso) { $('#svx_pdc').trigger('focus'); }
   });
   $('#svx_pdc').on('input', function () {

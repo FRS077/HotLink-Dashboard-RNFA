@@ -159,163 +159,18 @@ if ! grep -rqs 'NOPASSWD:/usr/local/bin/hotlink-fixperms' /etc/sudoers /etc/sudo
     rm -f "$tmp"
 fi
 
-# Changement de profil par code DTMF tapé sur la radio (profils du Dashboard, codes 9…#)
-if [ -f "$TMP_DIR/assets/hotlink-profile" ]; then
-    install -o root -g root -m 755 "$TMP_DIR/assets/hotlink-profile" /usr/local/bin/hotlink-profile \
-        && echo "Script des profils DTMF installé."
-fi
-# Ancienne surveillance Internet : remplacée par les mélodies du réflecteur (voir plus bas)
-rm -f /etc/cron.d/hotlink-netwatch /usr/local/bin/hotlink-netwatch /tmp/hotlink-net.state
-
-LOGIC_TCL=/opt/rolink/share/events.d/local/Logic.tcl
-# Règle ajoutée au début de dtmf_cmd_received
-# (version 6 : profils par code DTMF + mélodie de perte / retour d'Internet jouée pour hotlink-netwatch)
-# playTone fréquence(Hz) volume durée(ms)
-HL_TCL_BLOCK='  # HOTLINK-PROFILS v6 : profils par code DTMF et mélodie Internet (HotLink Dashboard RNFA, FRS077)
-  if {$cmd == "99990"} {
-    playSilence 300
-    playTone 784 300 180
-    playTone 659 300 180
-    playTone 523 300 180
-    playSilence 80
-    playTone 392 300 450
-    playSilence 200
-    return 1
-  }
-  if {$cmd == "99991"} {
-    playSilence 300
-    playTone 523 300 130
-    playTone 659 300 130
-    playTone 784 300 130
-    playSilence 60
-    playTone 1047 300 350
-    playSilence 200
-    return 1
-  }
-  if {[file executable /usr/local/bin/hotlink-profile] && ![catch {exec /usr/local/bin/hotlink-profile --info $cmd} hlInfo]} {
-    set hlParts [split $hlInfo "|"]
-    puts "DTMF $cmd# : changement de profil HotLink ($hlInfo)"
-    playSilence 300
-    playMsg "Core" "activating"
-    playSilence 200
-    foreach hlC [split [lindex $hlParts 0] ""] {
-      if {[string is digit $hlC]} { playNumber $hlC } else { spellWord $hlC }
-    }
-    catch {exec /usr/local/bin/hotlink-profile --apply $cmd &}
-    return 1
-  }
-  # HOTLINK-PROFILS fin'
-if [ -x /usr/local/bin/hotlink-profile ] && [ -f "$LOGIC_TCL" ] && ! grep -q 'HOTLINK-PROFILS v6' "$LOGIC_TCL" \
-   && grep -q '^proc dtmf_cmd_received {cmd} {' "$LOGIC_TCL"; then
-    [ -f "$LOGIC_TCL.avant-hotlink" ] || cp -p "$LOGIC_TCL" "$LOGIC_TCL.avant-hotlink"
-    tmp=$(mktemp)
-    # retire l'ancienne règle (versions précédentes) puis ajoute la nouvelle
-    HL_TCL_BLOCK="$HL_TCL_BLOCK" awk '
-        # v1 : se termine par la ligne « }» ; v2 et suivantes : par « # HOTLINK-PROFILS fin »
-        !skip && /# HOTLINK-PROFILS/ && !/ fin$/ { skip = 1; mode = ($0 ~ / v[0-9]+ :/) ? "fin" : "brace"; next }
-        skip && mode == "fin" { if ($0 ~ /# HOTLINK-PROFILS fin$/) skip = 0; next }
-        skip && mode == "brace" { if ($0 ~ /^  }$/) skip = 0; next }
-        { print }
-        /^proc dtmf_cmd_received \{cmd\} \{/ && !done { print ENVIRON["HL_TCL_BLOCK"]; done = 1 }
-    ' "$LOGIC_TCL" > "$tmp"
-    if [ "$(grep -c 'HOTLINK-PROFILS' "$tmp")" = 2 ] && grep -q 'HOTLINK-PROFILS v6' "$tmp"; then
-        cat "$tmp" > "$LOGIC_TCL"
-        echo "Codes DTMF des profils et mélodie Internet activés (original : $LOGIC_TCL.avant-hotlink)."
-        systemctl restart rolink.service 2>/dev/null || true
+# Fichiers SVXLink de RoLink (local/Logic.tcl, local/ReflectorLogic.tcl) : le Dashboard n'y touche plus.
+# Si une ancienne version du Dashboard les avait modifiés, on remet les originaux sauvegardés.
+for TCL in /opt/rolink/share/events.d/local/Logic.tcl /opt/rolink/share/events.d/local/ReflectorLogic.tcl; do
+    if [ -f "$TCL" ] && grep -q 'HOTLINK-' "$TCL" && [ -f "$TCL.avant-hotlink" ]; then
+        cp "$TCL.avant-hotlink" "$TCL"
+        echo "Fichier d'origine RoLink remis : $TCL"
+        HL_RESTART=1
     fi
-    rm -f "$tmp"
-fi
-
-# Mélodie RoLink de perte de liaison : la règle « disconnected » de local/ReflectorLogic.tcl plante
-# (« can't read prev_announce_connection_time ») si le HotLink n'a pas encore été connecté depuis
-# son démarrage. On crée les deux variables manquantes avant leur lecture : rien d'autre ne change.
-REFL_TCL=/opt/rolink/share/events.d/local/ReflectorLogic.tcl
-if [ -f "$REFL_TCL" ] && ! grep -q 'HOTLINK-FIX-REFLECTEUR' "$REFL_TCL" \
-   && grep -q '^proc disconnected {} {' "$REFL_TCL" && grep -q 'prev_announce_connection_time' "$REFL_TCL"; then
-    [ -f "$REFL_TCL.avant-hotlink" ] || cp -p "$REFL_TCL" "$REFL_TCL.avant-hotlink"
-    tmp=$(mktemp)
-    awk '
-        { print }
-        /^proc disconnected \{\} \{/ && !done {
-            print "  # HOTLINK-FIX-REFLECTEUR : variables créées si la liaison n'\''a pas encore été établie"
-            print "  if {![info exists ::ReflectorLogic::prev_announce_connection_time]} { set ::ReflectorLogic::prev_announce_connection_time 0 }"
-            print "  if {![info exists ::ReflectorLogic::announce_connection_status]} { set ::ReflectorLogic::announce_connection_status 1 }"
-            done = 1
-        }
-    ' "$REFL_TCL" > "$tmp"
-    if [ "$(grep -c 'HOTLINK-FIX-REFLECTEUR' "$tmp")" = 1 ]; then
-        cat "$tmp" > "$REFL_TCL"
-        echo "Mélodie de perte de liaison au réflecteur réparée (original : $REFL_TCL.avant-hotlink)."
-        systemctl restart rolink.service 2>/dev/null || true
-    fi
-    rm -f "$tmp"
-fi
-
-# Mélodies HotLink à la place des annonces du réflecteur (local/ReflectorLogic.tcl) :
-#   connexion établie  -> mélodie montante do-mi-sol-do (une fois), sans « réflecteur connecté »
-#   tentative ratée    -> mélodie descendante sol-mi-do-sol, au rythme d'origine, sans voix
-if [ -f "$REFL_TCL" ] && grep -q 'HOTLINK-FIX-REFLECTEUR' "$REFL_TCL" && ! grep -q 'HOTLINK-MELODIES' "$REFL_TCL" \
-   && grep -q '^proc reflector_connection_status_update {is_established} {' "$REFL_TCL"; then
-    # procédure qui note l'heure de la connexion (autre que « disconnected ») : rendue silencieuse
-    CONN_PROC=$(awk '
-        /^proc [A-Za-z_]+ / { name = $2 }
-        /set prev_announce_connection_time \$now/ && name != "disconnected" { print name; exit }
-    ' "$REFL_TCL")
-    tmp=$(mktemp)
-    CONN_PROC="$CONN_PROC" awk '
-        { print }
-        /^proc reflector_connection_status_update \{is_established\} \{/ && !a {
-            print "  # HOTLINK-MELODIES : mélodie seule à la connexion (pas d'\''annonce vocale)"
-            print "  variable reflector_connection_established"
-            print "  if {![info exists reflector_connection_established]} { set reflector_connection_established 0 }"
-            print "  if {$is_established != $reflector_connection_established} {"
-            print "    set reflector_connection_established $is_established"
-            print "    if {$is_established} {"
-            print "      playSilence 300"
-            print "      playTone 523 300 130"
-            print "      playTone 659 300 130"
-            print "      playTone 784 300 130"
-            print "      playSilence 60"
-            print "      playTone 1047 300 350"
-            print "      playSilence 200"
-            print "    }"
-            print "  }"
-            print "  return"
-            a = 1
-        }
-        /HOTLINK-FIX-REFLECTEUR/ { infix = 1 }
-        infix && /announce_connection_status 1 \}/ && !b {
-            print "  # HOTLINK-MELODIES : mélodie seule à chaque tentative ratée (rythme d'\''origine)"
-            print "  variable prev_announce_connection_time"
-            print "  variable announce_connection_status"
-            print "  set hlNow [clock seconds]"
-            print "  if {($hlNow - $prev_announce_connection_time > $announce_connection_status) && $announce_connection_status} {"
-            print "    set prev_announce_connection_time $hlNow"
-            print "    playSilence 300"
-            print "    playTone 784 300 180"
-            print "    playTone 659 300 180"
-            print "    playTone 523 300 180"
-            print "    playSilence 80"
-            print "    playTone 392 300 450"
-            print "    playSilence 200"
-            print "  }"
-            print "  return"
-            b = 1; infix = 0
-        }
-        ENVIRON["CONN_PROC"] != "" && $0 ~ "^proc " ENVIRON["CONN_PROC"] " " && !c {
-            print "  # HOTLINK-MELODIES : son de connexion joué par reflector_connection_status_update"
-            print "  set ::ReflectorLogic::prev_announce_connection_time [clock seconds]"
-            print "  return"
-            c = 1
-        }
-    ' "$REFL_TCL" > "$tmp"
-    if [ "$(grep -c 'HOTLINK-MELODIES' "$tmp")" -ge 2 ]; then
-        cat "$tmp" > "$REFL_TCL"
-        echo "Mélodies HotLink installées pour le réflecteur (connexion / perte de liaison)."
-        systemctl restart rolink.service 2>/dev/null || true
-    fi
-    rm -f "$tmp"
-fi
+done
+# Anciennes surveillances / scripts SVXLink du Dashboard : retirés
+rm -f /etc/cron.d/hotlink-netwatch /usr/local/bin/hotlink-netwatch /usr/local/bin/hotlink-profile /tmp/hotlink-net.state
+[ "${HL_RESTART:-0}" = 1 ] && { systemctl restart rolink.service 2>/dev/null || true; }
 
 # Droits sudo du Dashboard (première installation) : repris de setup.sh, vérifiés par visudo
 if [ ! -f /etc/sudoers.d/69_rolink ] && [ -f "$TMP_DIR/setup.sh" ]; then

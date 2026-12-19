@@ -457,7 +457,7 @@ function svxForm()
           <span class="input-group-text hl-pdc-perso" hidden>#</span>
         </div>
         <div id="hlPdcHelp" class="form-text mb-2" data-next="' . htmlspecialchars($hlNext) . '">
-          Automatique : ce profil recevra le code <b>' . htmlspecialchars($hlNext) . '#</b> (un profil existant garde le sien). Depuis la radio, tapez le code pour passer sur ce profil.
+          Automatique : ce profil recevra le code <b>' . htmlspecialchars($hlNext) . '#</b> (un profil existant garde le sien).
         </div>';
     $svxForm .= '<div class="input-group input-group-sm mb-1">
           <span class="input-group-text" style="width: 8rem;">Réflecteur (IP/DNS)</span>
